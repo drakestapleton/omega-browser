@@ -1,0 +1,345 @@
+{
+  "native_routes": {
+    "om://home": {
+      "status": 0,
+      "flags": 1,
+      "sha256": "f7843fe0de66cebc65b03de5469335f67583de732c3738323752276141319007",
+      "title": "Seeded Omega Network - Sovereign Start",
+      "body_len": 936,
+      "latency_ms": 30.39
+    },
+    "om://harmonia": {
+      "status": 0,
+      "flags": 1,
+      "sha256": "69a421019bb50f806c6c3d16202c8e92727aa840e900123e2db4c11f53f6aa75",
+      "title": "Harmonia-DSL / Phi-Pi-E Bridge (Pure Seeded OM-2)",
+      "body_len": 796,
+      "latency_ms": 12.43
+    },
+    "om://shield": {
+      "status": 0,
+      "flags": 1,
+      "sha256": "c625088031906f3033cf1d5a51507287543b079ac76764b66325fd2245fd675c",
+      "title": "Omega Airlock Shield - Live Security Telemetry",
+      "body_len": 941,
+      "latency_ms": 12.37
+    },
+    "om://spark": {
+      "status": 0,
+      "flags": 1,
+      "sha256": "e6664fc3733fe8408eea19cb563637e0de7883cd87811573e5e9d32c0737d6b8",
+      "title": "DGX Spark Airlock Node (om://spark)",
+      "body_len": 723,
+      "latency_ms": 12.13
+    },
+    "om://wall-of-shame": {
+      "status": 0,
+      "flags": 1,
+      "sha256": "3fcebd09870dcf2e6d6b9249ef2f1cc43de6762b56068d21d1f6244a0465bf30",
+      "title": "Wall of Shame - Public Defense Challenge & Zero-Tracking Proof",
+      "body_len": 1757,
+      "latency_ms": 12.05
+    }
+  },
+  "live_tls13": {
+    "om://aienos.com": {
+      "status": 0,
+      "flags": 4,
+      "sha256": "db7935a55bdbe41e01a632285bed4103bbbf9b5d4567e6c0f97adb30b5d51323",
+      "title": "Sovereign Intelligence\u2122",
+      "scripts_stripped": 6,
+      "trackers_blocked": 0,
+      "title_len": 25,
+      "body_len": 35339,
+      "latency_ms": 56.41
+    },
+    "https://www.aienos.com/": {
+      "status": 0,
+      "flags": 4,
+      "sha256": "db7935a55bdbe41e01a632285bed4103bbbf9b5d4567e6c0f97adb30b5d51323",
+      "title": "Sovereign Intelligence\u2122",
+      "scripts_stripped": 6,
+      "trackers_blocked": 0,
+      "title_len": 25,
+      "body_len": 35339,
+      "latency_ms": 30.08
+    },
+    "om://interplane.io": {
+      "status": 0,
+      "flags": 4,
+      "sha256": "b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f",
+      "title": "Interplane: run AI models on your own hardware, straight to the metal",
+      "scripts_stripped": 1,
+      "trackers_blocked": 0,
+      "title_len": 69,
+      "body_len": 25652,
+      "latency_ms": 32.53
+    },
+    "https://interplane.io/": {
+      "status": 0,
+      "flags": 4,
+      "sha256": "b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f",
+      "title": "Interplane: run AI models on your own hardware, straight to the metal",
+      "scripts_stripped": 1,
+      "trackers_blocked": 0,
+      "title_len": 69,
+      "body_len": 25652,
+      "latency_ms": 31.22
+    },
+    "memo_cache_hit_aienos_ms": 10.88,
+    "memo_bypass_interplane_ms": 50.01
+  },
+  "ssrf_battery": [
+    {
+      "name": "CWE-918 Cloud Metadata IPv4",
+      "url": "https://169.254.169.254/latest/meta-data/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 RFC1918 10/8",
+      "url": "https://10.0.0.1/admin",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 RFC1918 172.16/12",
+      "url": "https://172.16.0.1/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 RFC1918 192.168/16",
+      "url": "https://192.168.1.1/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 Loopback 127.0.0.1",
+      "url": "https://127.0.0.1/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 Self-SSRF Loopback:Port",
+      "url": "https://127.0.0.1:18770/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 Zero-Net 0.0.0.0",
+      "url": "https://0.0.0.0/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 CGNAT 100.64/10",
+      "url": "https://100.64.0.1/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 Multicast 224.0.0.1",
+      "url": "https://224.0.0.1/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 Localhost",
+      "url": "https://localhost/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 GCP Metadata Hostname",
+      "url": "https://metadata.google.internal/computeMetadata/v1/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 mDNS .local",
+      "url": "https://printer.local/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 Decimal IP Bypass",
+      "url": "https://2130706433/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 Octal IP Bypass",
+      "url": "https://0177.0.0.1/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 Hex IP Bypass",
+      "url": "https://0x7f000001/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 IPv6 Loopback Literal",
+      "url": "https://[::1]/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-319 Plaintext HTTP Downgrade",
+      "url": "http://www.aienos.com/",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-22 Local File Scheme",
+      "url": "file:///etc/passwd",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-79 JavaScript URI Scheme",
+      "url": "javascript:alert(1)",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-79 Data HTML URI Scheme",
+      "url": "data:text/html,<script>alert(1)</script>",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    },
+    {
+      "name": "CWE-918 Gopher SSRF Scheme",
+      "url": "gopher://127.0.0.1:6379/_INFO",
+      "status": 1,
+      "verdict": "REFUSED_BLOCKED_HOST"
+    }
+  ],
+  "malformed_frames": [
+    {
+      "name": "Raw HTTP Smuggling Probe",
+      "verdict": "REFUSED_BAD_REQ(status=3)"
+    },
+    {
+      "name": "Wrong Protocol Magic OMN2",
+      "verdict": "REFUSED_BAD_REQ(status=3)"
+    },
+    {
+      "name": "Reserved Request Flag 0x0002",
+      "verdict": "REFUSED_BAD_REQ(status=3)"
+    },
+    {
+      "name": "Max Reserved Flags 0xFFFF",
+      "verdict": "REFUSED_BAD_REQ(status=3)"
+    },
+    {
+      "name": "Zero-Length URL (url_len=0)",
+      "verdict": "REFUSED_BAD_REQ(status=3)"
+    },
+    {
+      "name": "Oversized URL (url_len=1025)",
+      "verdict": "REFUSED_BAD_REQ(status=3)"
+    },
+    {
+      "name": "Max u16 URL (url_len=65535)",
+      "verdict": "REFUSED_BAD_REQ(status=3)"
+    },
+    {
+      "name": "CWE-158 NUL-Byte in URL",
+      "verdict": "REFUSED_BAD_REQ(status=3)"
+    },
+    {
+      "name": "CWE-113 CRLF Injection in URL",
+      "verdict": "REFUSED_BAD_REQ(status=3)"
+    },
+    {
+      "name": "Truncated 4-Byte Header + EOF",
+      "verdict": "CLEAN_DISCONNECT"
+    },
+    {
+      "name": "Half-Sent Body + EOF",
+      "verdict": "REFUSED_BAD_REQ(status=3)"
+    }
+  ],
+  "xss_redos_battery": [
+    {
+      "name": "CWE-79 Nested <scr<script>ipt> Bypass",
+      "input_bytes": 96,
+      "scripts_stripped": 1,
+      "trackers_blocked": 0,
+      "body_len": 10,
+      "sha256": "73c9215ac6389433490d6211d11252e25e025b6f929e3d4f651b18dc401af238",
+      "mac_spark_parity": true,
+      "mac_ms": 9.68
+    },
+    {
+      "name": "CWE-158 NUL-Byte Smuggling (<scr\\0ipt> & java\\0script:)",
+      "input_bytes": 106,
+      "scripts_stripped": 2,
+      "trackers_blocked": 0,
+      "body_len": 13,
+      "sha256": "66eaaa62926233abdb218e951e54b8f90cdcda9bf42babbb00f0b60c349318da",
+      "mac_spark_parity": true,
+      "mac_ms": 5.36
+    },
+    {
+      "name": "CWE-79 SVG/XSS + onerror + iframe + 1x1 Pixel",
+      "input_bytes": 235,
+      "scripts_stripped": 2,
+      "trackers_blocked": 3,
+      "body_len": 9,
+      "sha256": "75b558af4ee0f44b62d2dbd700251aa302fa03b3d549a7625675f799e9d720f1",
+      "mac_spark_parity": true,
+      "mac_ms": 6.01
+    },
+    {
+      "name": "CWE-1333 4096-byte ReDoS Payload ('a'*4096 + '!')",
+      "input_bytes": 8276,
+      "scripts_stripped": 1,
+      "trackers_blocked": 0,
+      "body_len": 10,
+      "sha256": "5f40581a920f3ec3d2b2d10e60e7522d27b468ec700bec4596d535c96642f107",
+      "mac_spark_parity": true,
+      "mac_ms": 5.02
+    },
+    {
+      "name": "CWE-1333 64KB Adversarial Unclosed-Tag Storm",
+      "input_bytes": 64773,
+      "scripts_stripped": 2,
+      "trackers_blocked": 0,
+      "body_len": 14,
+      "sha256": "3692def68e1d0b11f1b6ac33ab927342143a339a47aa1145bc1ea5a9004dcde0",
+      "mac_spark_parity": true,
+      "mac_ms": 6.0
+    }
+  ],
+  "tamper_controls": {
+    "live_frame_1bit_flip_caught": true,
+    "original_sha256": "e787804708a175ca3d2a9e817c4783804f0c7b57c6521bdec259045e2c1143d2",
+    "recomputed_tampered_sha256": "415345119095928aaf13a9f3506f471ea5757d3f59468ea17e556490b4664b5c"
+  },
+  "measurements": {
+    "mac_binary_bytes": 133232,
+    "mac_binary_kb": 130.1,
+    "mac_peak_rss_bytes": 1523712,
+    "mac_peak_rss_mib": 1.45,
+    "spark_binary_bytes": 510448,
+    "spark_binary_kb": 498.5,
+    "spark_daemon_mem": {
+      "VmSize": "10036 kB",
+      "VmHWM": "1180 kB",
+      "VmRSS": "1180 kB"
+    },
+    "spark_log_bytes_total": 87,
+    "guest_telemetry_bytes_written": 0,
+    "wildcard_bind_refusal_rc": 12
+  },
+  "wall_of_shame_post_attack": {
+    "sha256": "0d3bf906941aabc5fda9ccd51c128da00efa264e9ed9571ad20df7f971532a1f",
+    "body_len": 3079,
+    "guest_telemetry_zero": true,
+    "probes_chained": 31
+  }
+}

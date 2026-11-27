@@ -1,0 +1,2355 @@
+target macos
+om2
+note omega-browser: pure seeded-OM-2 native Apple Silicon macOS AppKit browser.
+note Speaks ONLY pure binary OMNET1 frames over loopback TCP (127.0.0.1:18770) to omega-webgate.
+note Zero HTTP stack, zero HTML parser, zero JS engine, zero cookies; mandatory FIPS 180-4 SHA-256 verification.
+
+global g_rg uchar 128
+global g_nm uchar 1024
+global g_nm2 uchar 256
+global g_fn ulong 32
+global g_cls ulong 24
+global g_ui ulong 32
+global g_st ulong 16
+
+global g_k256 uint 64
+global g_h256 uint 8
+global g_w256 uint 64
+global g_blk uchar 64
+global g_sha uchar 32
+
+global g_url uchar 1040
+global g_tx uchar 1040
+global g_rx uchar 67584
+global g_line uchar 4096
+global g_link uchar 1040
+global g_out uchar 2048
+global g_info uchar 384
+global g_hist uchar 16384
+global g_hlen ulong 16
+global g_hcnt ulong 2
+
+note --- Framework & C runtime symbols ---
+text s_appkit "/System/Library/Frameworks/AppKit.framework/AppKit"
+text s_found "/System/Library/Frameworks/Foundation.framework/Foundation"
+text s_gc "objc_getClass"
+text s_sr "sel_registerName"
+text s_ms "objc_msgSend"
+text s_acp "objc_allocateClassPair"
+text s_cam "class_addMethod"
+text s_rcp "objc_registerClassPair"
+text s_getenv "getenv"
+text s_socket "socket"
+text s_connect "connect"
+text s_send "send"
+text s_recv "recv"
+text s_close "close"
+text s_setsockopt "setsockopt"
+text s_memcpy "memcpy"
+text s_strlen "strlen"
+text s_task_info "task_info"
+text s_mach_self "mach_task_self_"
+
+note --- Objective-C class names ---
+text c_app "NSApplication"
+text c_win "NSWindow"
+text c_str "NSString"
+text c_fld "NSTextField"
+text c_clr "NSColor"
+text c_fnt "NSFont"
+text c_btn "NSButton"
+text c_scr "NSScrollView"
+text c_tv "NSTextView"
+text c_mas "NSMutableAttributedString"
+text c_as "NSAttributedString"
+text c_mdict "NSMutableDictionary"
+text c_para "NSMutableParagraphStyle"
+text c_appr "NSAppearance"
+text c_obj "NSObject"
+text c_pool "NSAutoreleasePool"
+text c_menu "NSMenu"
+text c_mitem "NSMenuItem"
+text c_view "NSView"
+text c_num "NSNumber"
+text c_pi "NSProcessInfo"
+text c_fm "NSFileManager"
+text c_cur "NSCursor"
+text c_del "OmegaBrowserDelegate"
+
+note --- Selectors ---
+text m_alloc "alloc"
+text m_init "init"
+text m_retain "retain"
+text m_autorel "autorelease"
+text m_length "length"
+text m_shared "sharedApplication"
+text m_policy "setActivationPolicy:"
+text m_act "activateIgnoringOtherApps:"
+text m_run "run"
+text m_term "terminate:"
+text m_finish "finishLaunching"
+text m_initwi "initWithContentRect:styleMask:backing:defer:"
+text m_title "setTitle:"
+text m_tbtrans "setTitlebarAppearsTransparent:"
+text m_minsz "setMinSize:"
+text m_maxsz "setMaxSize:"
+text m_apprn "appearanceNamed:"
+text m_setappr "setAppearance:"
+text m_conten "contentView"
+text m_addsub "addSubview:"
+text m_initfr "initWithFrame:"
+text m_setfra "setFrame:"
+text m_mask "setAutoresizingMask:"
+text m_front "makeKeyAndOrderFront:"
+text m_firstr "makeFirstResponder:"
+text m_setdel "setDelegate:"
+text m_settar "setTarget:"
+text m_setact "setAction:"
+text m_utf "stringWithUTF8String:"
+text m_cstr "UTF8String"
+text m_rgba "colorWithRed:green:blue:alpha:"
+text m_cgclr "CGColor"
+text m_bg "setBackgroundColor:"
+text m_drawsbg "setDrawsBackground:"
+text m_wlayer "setWantsLayer:"
+text m_layer "layer"
+text m_crad "setCornerRadius:"
+text m_bwid "setBorderWidth:"
+text m_bclr "setBorderColor:"
+text m_masks "setMasksToBounds:"
+text m_sysf "systemFontOfSize:weight:"
+text m_monof "monospacedSystemFontOfSize:weight:"
+text m_fnam "fontWithName:size:"
+text f_baskb "Baskerville-Bold"
+text f_palab "Palatino-Bold"
+text f_geor "Georgia"
+text f_geori "Georgia-Italic"
+text m_setfnt "setFont:"
+text m_settc "setTextColor:"
+text m_setstr "setStringValue:"
+text m_strval "stringValue"
+text m_placeh "setPlaceholderString:"
+text m_seted "setEditable:"
+text m_setsel "setSelectable:"
+text m_setbez "setBezeled:"
+text m_setbor "setBordered:"
+text m_bezst "setBezelStyle:"
+text m_frt "setFocusRingType:"
+text m_setali "setAlignment:"
+text m_setat "setAttributedTitle:"
+text m_bortyp "setBorderType:"
+text m_vscr "setHasVerticalScroller:"
+text m_hscr "setHasHorizontalScroller:"
+text m_autoh "setAutohidesScrollers:"
+text m_docv "setDocumentView:"
+text m_rich "setRichText:"
+text m_inset "setTextContainerInset:"
+text m_hres "setHorizontallyResizable:"
+text m_vres "setVerticallyResizable:"
+text m_tc "textContainer"
+text m_tcsz "setContainerSize:"
+text m_tcw "setWidthTracksTextView:"
+text m_tsto "textStorage"
+text m_setas "setAttributedString:"
+text m_appas "appendAttributedString:"
+text m_initas "initWithString:attributes:"
+text m_dict "dictionary"
+text m_setok "setObject:forKey:"
+text m_mcopy "mutableCopy"
+text m_numi "numberWithInteger:"
+text m_lta "setLinkTextAttributes:"
+text m_autol "setAutomaticLinkDetectionEnabled:"
+text m_ptcur "pointingHandCursor"
+text m_scrtop "scrollToBeginningOfDocument:"
+text m_lspc "setLineSpacing:"
+text m_pspc "setParagraphSpacing:"
+text m_pbef "setParagraphSpacingBefore:"
+text m_hind "setHeadIndent:"
+text m_find "setFirstLineHeadIndent:"
+text m_resp "respondsToSelector:"
+text m_abss "absoluteString"
+text m_setmenu "setMainMenu:"
+text m_additem "addItem:"
+text m_setsubm "setSubmenu:"
+text m_initt "initWithTitle:"
+text m_initi "initWithTitle:action:keyEquivalent:"
+text m_cut "cut:"
+text m_copy "copy:"
+text m_paste "paste:"
+text m_selall "selectAll:"
+text m_pinfo "processInfo"
+text m_args "arguments"
+text m_atidx "objectAtIndex:"
+text m_defm "defaultManager"
+text m_fattr "attributesOfItemAtPath:error:"
+text m_fsize "fileSize"
+
+note --- Delegate / Action selectors ---
+text d_go "goAction:"
+text d_rel "reloadAction:"
+text d_home "bmHome:"
+text d_aien "bmAienos:"
+text d_ip "bmInterplane:"
+text d_harm "bmHarmonia:"
+text d_shld "bmShield:"
+text d_wall "bmWall:"
+text d_sprk "bmSpark:"
+text d_back "backAction:"
+text d_link "textView:clickedOnLink:atIndex:"
+text d_foc "focusAddr:"
+text d_wcls "windowWillClose:"
+text d_term "applicationShouldTerminateAfterLastWindowClosed:"
+text t_v1 "v@:@"
+text t_b1 "B@:@"
+text t_lnk "B@:@@Q"
+
+note --- AppKit attribute dictionary keys ---
+text k_font "NSFont"
+text k_color "NSColor"
+text k_bg "NSBackgroundColor"
+text k_link "NSLink"
+text k_para "NSParagraphStyle"
+text k_under "NSUnderline"
+text k_cursor "NSCursor"
+text s_darkaqua "NSAppearanceNameDarkAqua"
+
+note --- UI labels & sovereign bookmarks ---
+text x_wtitle "Ω OMEGA BROWSER — Neo-Hellenic Sovereign Silicon (OMNET1)"
+text x_omega "Ω"
+text x_back "←"
+text x_go "Go"
+text x_rel "Reload"
+text x_hint "Enter om://home, om://aienos.com, om://interplane.io, or https://..."
+text x_bm1 "Ω Home"
+text x_bm2 "AienOS"
+text x_bm3 "Interplane"
+text x_bm4 "Harmonia"
+text x_bm5 "Shield"
+text x_bm6 "Wall of Shame"
+text x_bm7 "Spark"
+text x_proto "Ω · Φ · π · ε  |  OMNET1 BINARY  •  0 HTTP"
+text x_meander "╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬"
+
+text u_home "om://home"
+text u_aien "om://aienos.com"
+text u_ip "om://interplane.io"
+text u_harm "om://harmonia"
+text u_shld "om://shield"
+text u_wall "om://wall-of-shame"
+text u_sprk "om://spark"
+text u_pref "om://"
+text u_https "https://"
+text u_http "http://"
+
+note --- Menu strings ---
+text x_mapp "Omega Browser"
+text x_mquit "Quit Omega Browser"
+text x_medit "Edit"
+text x_mcut "Cut"
+text x_mcopy "Copy"
+text x_mpaste "Paste"
+text x_msel "Select All"
+text x_mnav "Navigate"
+text x_mfoc "Focus Address Bar"
+text x_mrel "Reload (Bypass Cache)"
+text x_mback "Back"
+text x_kq "q"
+text x_kx "x"
+text x_kc "c"
+text x_kv "v"
+text x_ka "a"
+text x_kl "l"
+text x_kr "r"
+text x_kbr "["
+text x_k1 "1"
+text x_k2 "2"
+text x_k3 "3"
+text x_k4 "4"
+text x_k5 "5"
+text x_k6 "6"
+text x_emp " "
+
+note --- Status bar & reader formatting strings ---
+text s_env_chk "OMEGA_BROWSER_CHECK"
+text s_env_port "OMEGA_WEBGATE_PORT"
+text s_abc "abc"
+text s_hex "0123456789abcdef"
+text s_nl "\n"
+text s_sp " "
+text s_dot "  •  "
+text s_pipe "  |  "
+text s_ok_pre "✓ SHA-256 "
+text s_blk_pre "⊘ BLOCKED_HOST • SHA-256 "
+text s_tls_pre "⚠ TLS_ERR • SHA-256 "
+text s_bad_pre "⚠ BAD_REQ • SHA-256 "
+text s_tam_pre "✖ INTEGRITY ALARM: SHA-256 MISMATCH — RENDER REFUSED"
+text s_off_pre "⚠ AIRLOCK OFFLINE — 127.0.0.1:"
+text s_scr_lbl "Scripts Stripped: "
+text s_trk_lbl "Trackers Blocked: "
+text s_zjs "0 JS Engine • 0 Cookies"
+text s_bin_lbl "Bin: "
+text s_kb " KB"
+text s_ram_lbl "  •  RAM: "
+text s_mb " MB"
+text s_f_nat "NATIVE OM://"
+text s_f_tls "TLS 1.3 AIRLOCK"
+text s_f_hit " + OMEGA-MEMO CACHE"
+text s_f_trn " [TRUNCATED]"
+text s_eyebrow "❖  SEEDED OMEGA NETWORK  •  "
+text s_rcpt_pre "SHA-256: "
+text s_rule "╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬═╗╔═╬\n"
+text s_arr "↗ "
+text s_lp "  ("
+text s_rp ")\n"
+text s_qpre "▎ "
+text s_cpre "  "
+text s_tam_title "INTEGRITY REFUSAL — SHA-256 MISMATCH\n"
+text s_tam_body "omega-browser refused to render this OMNET1 frame because the computed FIPS 180-4 SHA-256 digest did not match the 32-byte header digest. Zero untrusted bytes were rendered.\n"
+text s_off_title "OMEGA-WEBGATE AIRLOCK NOT REACHABLE\n"
+text s_off_body "Could not connect to local OMNET1 binary gateway on 127.0.0.1:18770. Start omega-webgate and click Reload (Cmd+R).\n\nomega-browser contains ZERO HTTP client, ZERO HTML parser, ZERO JavaScript VM, and ZERO cookies — all network access passes exclusively through verified binary OMNET1 frames.\n"
+
+note --- Check mode output strings ---
+text ck_hdr "OMEGA-BROWSER HEADLESS CHECK (Apple Silicon arm64 Mach-O)\n"
+text ck_appkit "  [PASS] dlopen AppKit + Foundation & objc_getClass (NSApplication, NSWindow, NSTextField, NSScrollView, NSTextView, NSButton, NSColor, NSFont)\n"
+text ck_uiok "  [PASS] Native AppKit window, delegate (14 libback methods), toolbar, 7 bookmarks, status pill bar, NSScrollView+NSTextView built cleanly\n"
+text ck_sha "  [PASS] FIPS 180-4 SHA-256 self-test (\"abc\"): "
+text ck_rt1 "  [PASS] OMNET1 live round-trip om://home -> status="
+text ck_rt2 "  [PASS] OMNET1 live round-trip om://aienos.com -> status="
+text ck_rt3 "  [PASS] OMNET1 live round-trip om://interplane.io -> status="
+text ck_rt4 "  [PASS] OMNET1 live round-trip om://wall-of-shame -> status="
+text ck_ssrf_u "http://169.254.169.254/latest/meta-data"
+text ck_ssrf "  [PASS] OMNET1 SSRF airlock refusal (169.254.169.254) -> status="
+text ck_shaf " sha256="
+text ck_scrf " scripts="
+text ck_trkf " trackers="
+text ck_lenf " body_bytes="
+text ck_rndf " rendered_chars="
+text ck_tam "  [PASS] 1-bit payload tamper refusal -> verify_rx_frame=2 (FAIL-CLOSED)\n"
+text ck_cb "  [PASS] ObjC -> libback callback dispatch (textView:clickedOnLink:atIndex: -> om://shield) -> handled=1\n"
+text ck_mem "  [METRIC] binary_bytes="
+text ck_phys " phys_footprint_bytes="
+text ck_physm " phys_footprint_mb="
+text ck_rss " resident_rss_bytes="
+text ck_rssm " resident_rss_mb="
+text ck_done "OMEGA_BROWSER_CHECK=PASS\n"
+text ck_fail "OMEGA_BROWSER_CHECK=FAIL step="
+
+note ========================================================================
+note Low-level register file & C/ObjC bridge helpers
+note ========================================================================
+
+fn p64 o ulong v ulong to void
+for i ulong 8
+put g_rg add o i uchar and shr v mul i ulong 8 ulong 255
+end
+end
+
+fn g64 o ulong to ulong
+v = ulong 0
+for i ulong 8
+v = or v shl ulong get g_rg add o i mul i ulong 8
+end
+ret v
+end
+
+fn urect x f64 y f64 w f64 h f64 to void
+p64 ulong 64 bitcast ulong x
+p64 ulong 72 bitcast ulong y
+p64 ulong 80 bitcast ulong w
+p64 ulong 88 bitcast ulong h
+end
+
+fn usize2 w f64 h f64 to void
+p64 ulong 64 bitcast ulong w
+p64 ulong 72 bitcast ulong h
+end
+
+fn set_nm s view uchar * to void
+n = len s
+if gt n ulong 1020
+n = ulong 1020
+end
+for i ulong n bound 1024
+put g_nm i get s i
+end
+put g_nm n uchar 0
+end
+
+fn set_nm2 s view uchar * to void
+n = len s
+if gt n ulong 250
+n = ulong 250
+end
+for i ulong n bound 256
+put g_nm2 i get s i
+end
+put g_nm2 n uchar 0
+end
+
+fn sym s view uchar * to ulong
+set_nm s
+p64 ulong 0 ulong 18446744073709551614
+p64 ulong 8 ulong libptr g_nm 0 1024
+lr = libcall ulong libfn 1 g_rg 0 128
+ret g64 ulong 0
+end
+
+fn ucl s view uchar * to ulong
+set_nm s
+p64 ulong 0 ulong libptr g_nm 0 1024
+lr = libcall get g_fn 0 g_rg 0 128
+ret g64 ulong 0
+end
+
+fn usl s view uchar * to ulong
+set_nm s
+p64 ulong 0 ulong libptr g_nm 0 1024
+lr = libcall get g_fn 1 g_rg 0 128
+ret g64 ulong 0
+end
+
+fn umsg0 obj ulong sel ulong to ulong
+p64 ulong 0 obj
+p64 ulong 8 sel
+lr = libcall get g_fn 2 g_rg 0 128
+ret g64 ulong 0
+end
+
+fn umsg1 obj ulong sel ulong a0 ulong to ulong
+p64 ulong 0 obj
+p64 ulong 8 sel
+p64 ulong 16 a0
+lr = libcall get g_fn 2 g_rg 0 128
+ret g64 ulong 0
+end
+
+fn umsg2 obj ulong sel ulong a0 ulong a1 ulong to ulong
+p64 ulong 0 obj
+p64 ulong 8 sel
+p64 ulong 16 a0
+p64 ulong 24 a1
+lr = libcall get g_fn 2 g_rg 0 128
+ret g64 ulong 0
+end
+
+fn umsg3 obj ulong sel ulong a0 ulong a1 ulong a2 ulong to ulong
+p64 ulong 0 obj
+p64 ulong 8 sel
+p64 ulong 16 a0
+p64 ulong 24 a1
+p64 ulong 32 a2
+lr = libcall get g_fn 2 g_rg 0 128
+ret g64 ulong 0
+end
+
+fn nsstr s view uchar * to ulong
+sel = usl m_utf
+set_nm s
+ret umsg1 get g_cls 2 sel ulong libptr g_nm 0 1024
+end
+
+fn nsstr_out to ulong
+sel = usl m_utf
+ret umsg1 get g_cls 2 sel ulong libptr g_out 0 2048
+end
+
+fn nsstr_line to ulong
+sel = usl m_utf
+ret umsg1 get g_cls 2 sel ulong libptr g_line 0 4096
+end
+
+fn nsstr_link to ulong
+sel = usl m_utf
+ret umsg1 get g_cls 2 sel ulong libptr g_link 0 1040
+end
+
+fn nsstr_url to ulong
+sel = usl m_utf
+ret umsg1 get g_cls 2 sel ulong libptr g_url 0 1040
+end
+
+fn mkcolor r f64 g f64 b f64 a f64 to ulong
+sel = usl m_rgba
+urect r g b a
+ret umsg0 get g_cls 4 sel
+end
+
+fn mksysf sz f64 wt f64 to ulong
+sel = usl m_sysf
+usize2 sz wt
+ret umsg0 get g_cls 5 sel
+end
+
+fn mkmonof sz f64 wt f64 to ulong
+sel = usl m_monof
+usize2 sz wt
+ret umsg0 get g_cls 5 sel
+end
+
+fn mkserif name view uchar * sz f64 fb_wt f64 to ulong
+ns = nsstr name
+sel = usl m_fnam
+p64 ulong 64 bitcast ulong sz
+f = umsg1 get g_cls 5 sel ns
+if ne f ulong 0
+ret f
+end
+ret mksysf sz fb_wt
+end
+
+fn retain_obj obj ulong to ulong
+if eq obj ulong 0
+ret ulong 0
+end
+ret umsg0 obj usl m_retain
+end
+
+fn autorel_obj obj ulong to ulong
+if eq obj ulong 0
+ret ulong 0
+end
+ret umsg0 obj usl m_autorel
+end
+
+fn add_method cls ulong ssel view uchar * slot ulong stype view uchar * to bool
+sel = usl ssel
+set_nm2 stype
+p64 ulong 0 cls
+p64 ulong 8 sel
+p64 ulong 16 ulong libfn int add ulong 2 slot
+p64 ulong 24 ulong libptr g_nm2 0 256
+lr = libcall get g_fn 4 g_rg 0 128
+ret eq and g64 ulong 0 ulong 255 ulong 1
+end
+
+note ========================================================================
+note FIPS 180-4 SHA-256 (pure seeded OM-2, zero external crypto libraries)
+note ========================================================================
+
+fn sha256_init_k to void
+put g_k256 0 0x428a2f98
+put g_k256 1 0x71374491
+put g_k256 2 0xb5c0fbcf
+put g_k256 3 0xe9b5dba5
+put g_k256 4 0x3956c25b
+put g_k256 5 0x59f111f1
+put g_k256 6 0x923f82a4
+put g_k256 7 0xab1c5ed5
+put g_k256 8 0xd807aa98
+put g_k256 9 0x12835b01
+put g_k256 10 0x243185be
+put g_k256 11 0x550c7dc3
+put g_k256 12 0x72be5d74
+put g_k256 13 0x80deb1fe
+put g_k256 14 0x9bdc06a7
+put g_k256 15 0xc19bf174
+put g_k256 16 0xe49b69c1
+put g_k256 17 0xefbe4786
+put g_k256 18 0x0fc19dc6
+put g_k256 19 0x240ca1cc
+put g_k256 20 0x2de92c6f
+put g_k256 21 0x4a7484aa
+put g_k256 22 0x5cb0a9dc
+put g_k256 23 0x76f988da
+put g_k256 24 0x983e5152
+put g_k256 25 0xa831c66d
+put g_k256 26 0xb00327c8
+put g_k256 27 0xbf597fc7
+put g_k256 28 0xc6e00bf3
+put g_k256 29 0xd5a79147
+put g_k256 30 0x06ca6351
+put g_k256 31 0x14292967
+put g_k256 32 0x27b70a85
+put g_k256 33 0x2e1b2138
+put g_k256 34 0x4d2c6dfc
+put g_k256 35 0x53380d13
+put g_k256 36 0x650a7354
+put g_k256 37 0x766a0abb
+put g_k256 38 0x81c2c92e
+put g_k256 39 0x92722c85
+put g_k256 40 0xa2bfe8a1
+put g_k256 41 0xa81a664b
+put g_k256 42 0xc24b8b70
+put g_k256 43 0xc76c51a3
+put g_k256 44 0xd192e819
+put g_k256 45 0xd6990624
+put g_k256 46 0xf40e3585
+put g_k256 47 0x106aa070
+put g_k256 48 0x19a4c116
+put g_k256 49 0x1e376c08
+put g_k256 50 0x2748774c
+put g_k256 51 0x34b0bcb5
+put g_k256 52 0x391c0cb3
+put g_k256 53 0x4ed8aa4a
+put g_k256 54 0x5b9cca4f
+put g_k256 55 0x682e6ff3
+put g_k256 56 0x748f82ee
+put g_k256 57 0x78a5636f
+put g_k256 58 0x84c87814
+put g_k256 59 0x8cc70208
+put g_k256 60 0x90befffa
+put g_k256 61 0xa4506ceb
+put g_k256 62 0xbef9a3f7
+put g_k256 63 0xc67178f2
+end
+
+fn sha256_reset to void
+put g_h256 0 0x6a09e667
+put g_h256 1 0xbb67ae85
+put g_h256 2 0x3c6ef372
+put g_h256 3 0xa54ff53a
+put g_h256 4 0x510e527f
+put g_h256 5 0x9b05688c
+put g_h256 6 0x1f83d9ab
+put g_h256 7 0x5be0cd19
+end
+
+fn sha256_sched to void
+for i ulong 16
+q = mul i ulong 4
+x = uint get g_blk q
+x = or shl x 8 uint get g_blk add q ulong 1
+x = or shl x 8 uint get g_blk add q ulong 2
+put g_w256 i or shl x 8 uint get g_blk add q ulong 3
+end
+for i ulong 48
+x = get g_w256 add i ulong 1
+y = get g_w256 add i ulong 14
+s0 = xor xor rotr x 7 rotr x 18 shr x 3
+s1 = xor xor rotr y 17 rotr y 19 shr y 10
+put g_w256 add i ulong 16 add add get g_w256 i get g_w256 add i ulong 9 add s0 s1
+end
+end
+
+fn sha256_block to void
+sha256_sched
+a = get g_h256 0
+b = get g_h256 1
+c = get g_h256 2
+d = get g_h256 3
+e = get g_h256 4
+f = get g_h256 5
+g = get g_h256 6
+h = get g_h256 7
+t = uint 0
+for i ulong 64
+h = add h get g_k256 i
+h = add h get g_w256 i
+t = xor xor rotr e 6 rotr e 11 rotr e 25
+h = add h t
+h = add h xor g and e xor f g
+d = add d h
+t = xor xor rotr a 2 rotr a 13 rotr a 22
+h = add h t
+t = and c or a b
+h = add h or and a b t
+t = h
+h = g
+g = f
+f = e
+e = d
+d = c
+c = b
+b = a
+a = t
+end
+put g_h256 0 add get g_h256 0 a
+put g_h256 1 add get g_h256 1 b
+put g_h256 2 add get g_h256 2 c
+put g_h256 3 add get g_h256 3 d
+put g_h256 4 add get g_h256 4 e
+put g_h256 5 add get g_h256 5 f
+put g_h256 6 add get g_h256 6 g
+put g_h256 7 add get g_h256 7 h
+end
+
+fn sha256_finish_pad rlen ulong n ulong to void
+put g_blk rlen uchar 0x80
+if ge rlen ulong 56
+sha256_block
+for i ulong 64
+put g_blk i uchar 0
+end
+end
+bits = shl n 3
+for i ulong 8
+put g_blk sub ulong 63 i uchar and shr bits mul i ulong 8 ulong 255
+end
+sha256_block
+for i ulong 32
+sh = sub ulong 24 shl and i ulong 3 3
+w = get g_h256 shr i 2
+put g_sha i uchar and shr w uint sh uint 255
+end
+end
+
+fn sha256_buf m view uchar * n ulong to void
+sha256_reset
+pos = ulong 0
+while le add pos ulong 64 n bound 2048
+for i ulong 64
+put g_blk i get m add pos i
+end
+sha256_block
+pos = add pos ulong 64
+end
+rlen = sub n pos
+for i ulong 64
+put g_blk i uchar 0
+end
+for i ulong rlen bound 64
+put g_blk i get m add pos i
+end
+sha256_finish_pad rlen n
+end
+
+fn sha256_rx start ulong n ulong to void
+sha256_reset
+pos = ulong 0
+while le add pos ulong 64 n bound 2048
+for i ulong 64
+put g_blk i get g_rx add add start pos i
+end
+sha256_block
+pos = add pos ulong 64
+end
+rlen = sub n pos
+for i ulong 64
+put g_blk i uchar 0
+end
+for i ulong rlen bound 64
+put g_blk i get g_rx add add start pos i
+end
+sha256_finish_pad rlen n
+end
+
+note ========================================================================
+note Formatting helpers into g_out
+note ========================================================================
+
+fn out_txt p ulong s view uchar * to ulong
+n = len s
+q = p
+for i ulong n bound 512
+if lt q ulong 2040
+put g_out q get s i
+q = add q ulong 1
+end
+end
+ret q
+end
+
+fn out_ch p ulong ch uchar to ulong
+if lt p ulong 2040
+put g_out p ch
+ret add p ulong 1
+end
+ret p
+end
+
+fn out_hex p ulong nbytes ulong to ulong
+q = p
+for i ulong nbytes bound 32
+b = ulong get g_sha i
+if lt add q ulong 2 ulong 2040
+put g_out q get s_hex shr b 4
+put g_out add q ulong 1 get s_hex and b ulong 15
+q = add q ulong 2
+end
+end
+ret q
+end
+
+fn out_u64 p ulong v ulong to ulong
+d = new uchar 24 0
+x = v
+k = ulong 0
+if eq x ulong 0
+put d 0 uchar 48
+k = ulong 1
+else
+while gt x ulong 0 bound 24
+put d k uchar add ulong 48 rem x ulong 10
+x = div x ulong 10
+k = add k ulong 1
+end
+end
+q = p
+for i ulong k bound 24
+if lt q ulong 2040
+put g_out q get d sub sub k ulong 1 i
+q = add q ulong 1
+end
+end
+ret q
+end
+
+fn out_mb1 p ulong bytes ulong to ulong
+tenths = div mul bytes ulong 10 ulong 1048576
+whole = div tenths ulong 10
+frac = rem tenths ulong 10
+q = out_u64 p whole
+q = out_ch q uchar 46
+q = out_u64 q frac
+ret q
+end
+
+fn out_url p ulong to ulong
+n = get g_st 14
+q = p
+for i ulong n bound 1024
+if lt q ulong 2040
+put g_out q get g_url i
+q = add q ulong 1
+end
+end
+ret q
+end
+
+note ========================================================================
+note Mach resident RSS & binary disk size telemetry
+note ========================================================================
+
+fn query_rss to ulong
+cnt = new uchar 8 0
+put cnt 0 uchar 93
+p64 ulong 0 get g_st 10
+p64 ulong 8 ulong 22
+p64 ulong 16 ulong libptr g_info 0 384
+p64 ulong 24 ulong libptr cnt 0 8
+kr = libcall get g_fn 15 g_rg 0 128
+if ne kr long 0
+ret get g_st 8
+end
+res = ulong 0
+for i ulong 8
+res = or res shl ulong get g_info add ulong 16 i mul i ulong 8
+end
+phys = ulong 0
+for i ulong 8
+phys = or phys shl ulong get g_info add ulong 144 i mul i ulong 8
+end
+put g_st 8 res
+put g_st 12 phys
+ret phys
+end
+
+fn query_bin_size to ulong
+pi = umsg0 get g_cls 20 usl m_pinfo
+args = umsg0 pi usl m_args
+p0 = umsg1 args usl m_atidx ulong 0
+fm = umsg0 get g_cls 21 usl m_defm
+attrs = umsg2 fm usl m_fattr p0 ulong 0
+if eq attrs ulong 0
+ret ulong 0
+end
+sz = umsg0 attrs usl m_fsize
+put g_st 7 sz
+ret sz
+end
+
+note ========================================================================
+note URL helpers, history stack, and pure binary OMNET1 client
+note ========================================================================
+
+fn set_url_txt s view uchar * to void
+n = len s
+if gt n ulong 1024
+n = ulong 1024
+end
+for i ulong n bound 1024
+put g_url i get s i
+end
+put g_url n uchar 0
+put g_st 14 n
+end
+
+fn url_starts_with pat view uchar * to bool
+plen = len pat
+ulen = get g_st 14
+if lt ulen plen
+ret false
+end
+for i ulong plen bound 16
+if ne get g_url i get pat i
+ret false
+end
+end
+ret true
+end
+
+fn normalize_url to void
+ulen = get g_st 14
+s = ulong 0
+while lt s ulen bound 1024
+c = get g_url s
+if or eq c uchar 32 or eq c uchar 9 or eq c uchar 10 eq c uchar 13
+s = add s ulong 1
+else
+break
+end
+end
+e = ulen
+while gt e s bound 1024
+c = get g_url sub e ulong 1
+if or eq c uchar 32 or eq c uchar 9 or eq c uchar 10 eq c uchar 13
+e = sub e ulong 1
+else
+break
+end
+end
+n = sub e s
+if eq n ulong 0
+set_url_txt u_home
+ret
+end
+if gt s ulong 0
+for i ulong n bound 1024
+put g_url i get g_url add s i
+end
+end
+put g_url n uchar 0
+put g_st 14 n
+if or url_starts_with u_pref or url_starts_with u_https url_starts_with u_http
+ret
+end
+if le add n ulong 5 ulong 1024
+i = n
+while gt i ulong 0 bound 1024
+i = sub i ulong 1
+put g_url add i ulong 5 get g_url i
+end
+for j ulong 5
+put g_url j get u_pref j
+end
+n = add n ulong 5
+put g_url n uchar 0
+put g_st 14 n
+end
+end
+
+fn hist_push to void
+n = get g_st 14
+if or eq n ulong 0 gt n ulong 1020
+ret
+end
+cnt = get g_hcnt 0
+if gt cnt ulong 0
+last_idx = sub cnt ulong 1
+if eq get g_hlen last_idx n
+same = true
+base = mul last_idx ulong 1024
+for i ulong n bound 1024
+if ne get g_hist add base i get g_url i
+same = false
+break
+end
+end
+if same
+ret
+end
+end
+end
+if ge cnt ulong 16
+for k ulong 15
+dst = mul k ulong 1024
+src = mul add k ulong 1 ulong 1024
+ln = get g_hlen add k ulong 1
+put g_hlen k ln
+for i ulong ln bound 1024
+put g_hist add dst i get g_hist add src i
+end
+end
+cnt = ulong 15
+end
+base = mul cnt ulong 1024
+for i ulong n bound 1024
+put g_hist add base i get g_url i
+end
+put g_hlen cnt n
+put g_hcnt 0 add cnt ulong 1
+end
+
+fn hist_pop to bool
+cnt = get g_hcnt 0
+if le cnt ulong 1
+ret false
+end
+cnt = sub cnt ulong 1
+put g_hcnt 0 cnt
+idx = sub cnt ulong 1
+ln = get g_hlen idx
+base = mul idx ulong 1024
+for i ulong ln bound 1024
+put g_url i get g_hist add base i
+end
+put g_url ln uchar 0
+put g_st 14 ln
+ret true
+end
+
+fn rx_u16le o ulong to ulong
+a = ulong get g_rx o
+b = ulong get g_rx add o ulong 1
+ret or a shl b 8
+end
+
+fn rx_u32le o ulong to ulong
+a = ulong get g_rx o
+b = ulong get g_rx add o ulong 1
+c = ulong get g_rx add o ulong 2
+d = ulong get g_rx add o ulong 3
+ret or or a shl b 8 or shl c 16 shl d 24
+end
+
+note Verify an OMNET1 response frame in g_rx[0..g_st[6]).
+note Returns: 0 = VERIFIED OK, 1 = BAD MAGIC/BOUNDS/TRUNCATED, 2 = SHA-256 TAMPER MISMATCH.
+fn verify_rx_frame to ulong
+rlen = get g_st 6
+if lt rlen ulong 56
+put g_st 13 ulong 0
+ret ulong 1
+end
+if or ne get g_rx 0 uchar 79 or ne get g_rx 1 uchar 77 or ne get g_rx 2 uchar 78 ne get g_rx 3 uchar 49
+put g_st 13 ulong 0
+ret ulong 1
+end
+st = rx_u16le ulong 4
+fl = rx_u16le ulong 6
+tr = rx_u32le ulong 40
+sc = rx_u32le ulong 44
+tl = rx_u32le ulong 48
+bl = rx_u32le ulong 52
+if or gt tl ulong 512 gt bl ulong 65536
+put g_st 13 ulong 0
+ret ulong 1
+end
+need = add ulong 56 add tl bl
+if lt rlen need
+put g_st 13 ulong 0
+ret ulong 1
+end
+put g_st 0 st
+put g_st 1 fl
+put g_st 2 tr
+put g_st 3 sc
+put g_st 4 tl
+put g_st 5 bl
+sha256_rx ulong 56 add tl bl
+diff = ulong 0
+for i ulong 32
+diff = or diff xor ulong get g_sha i ulong get g_rx add ulong 8 i
+end
+if ne diff ulong 0
+put g_st 13 ulong 0
+put g_st 0 ulong 98
+ret ulong 2
+end
+put g_st 13 ulong 1
+ret ulong 0
+end
+
+fn sock_set_timeout fd ulong secs ulong to void
+tv = new uchar 16 0
+for i ulong 8
+put tv i uchar and shr secs mul i ulong 8 ulong 255
+end
+p64 ulong 0 fd
+p64 ulong 8 ulong 0xffff
+p64 ulong 16 ulong 0x1006
+p64 ulong 24 ulong libptr tv 0 16
+p64 ulong 32 ulong 16
+r0 = libcall get g_fn 12 g_rg 0 128
+p64 ulong 0 fd
+p64 ulong 8 ulong 0xffff
+p64 ulong 16 ulong 0x1005
+p64 ulong 24 ulong libptr tv 0 16
+p64 ulong 32 ulong 16
+r1 = libcall get g_fn 12 g_rg 0 128
+end
+
+fn omnet_fetch nocache ulong to ulong
+ulen = get g_st 14
+if or eq ulen ulong 0 gt ulen ulong 1024
+put g_st 0 ulong 99
+ret ulong 1
+end
+put g_tx 0 uchar 79
+put g_tx 1 uchar 77
+put g_tx 2 uchar 78
+put g_tx 3 uchar 49
+put g_tx 4 uchar and nocache ulong 255
+put g_tx 5 uchar 0
+put g_tx 6 uchar and ulen ulong 255
+put g_tx 7 uchar and shr ulen 8 ulong 255
+for i ulong ulen bound 1024
+put g_tx add ulong 8 i get g_url i
+end
+tlen = add ulong 8 ulen
+p64 ulong 0 ulong 2
+p64 ulong 8 ulong 1
+p64 ulong 16 ulong 0
+fd = libcall get g_fn 7 g_rg 0 128
+if lt fd long 0
+put g_st 0 ulong 99
+ret ulong 3
+end
+sock_set_timeout ulong fd ulong 12
+sa = new uchar 16 0
+port = get g_st 9
+put sa 0 uchar 16
+put sa 1 uchar 2
+put sa 2 uchar and shr port 8 ulong 255
+put sa 3 uchar and port ulong 255
+put sa 4 uchar 127
+put sa 5 uchar 0
+put sa 6 uchar 0
+put sa 7 uchar 1
+p64 ulong 0 ulong fd
+p64 ulong 8 ulong libptr sa 0 16
+p64 ulong 16 ulong 16
+cr = libcall get g_fn 8 g_rg 0 128
+if lt cr long 0
+p64 ulong 0 ulong fd
+cl0 = libcall get g_fn 11 g_rg 0 128
+put g_st 0 ulong 99
+ret ulong 3
+end
+sent = ulong 0
+while lt sent tlen bound 64
+p64 ulong 0 ulong fd
+p64 ulong 8 ulong libptr g_tx sent sub tlen sent
+p64 ulong 16 sub tlen sent
+p64 ulong 24 ulong 0
+sn = libcall get g_fn 9 g_rg 0 128
+if le sn long 0
+break
+end
+sent = add sent ulong sn
+end
+if ne sent tlen
+p64 ulong 0 ulong fd
+cl1 = libcall get g_fn 11 g_rg 0 128
+put g_st 0 ulong 99
+ret ulong 3
+end
+got = ulong 0
+while lt got ulong 67000 bound 4096
+want = sub ulong 67000 got
+if gt want ulong 4096
+want = ulong 4096
+end
+p64 ulong 0 ulong fd
+p64 ulong 8 ulong libptr g_rx got want
+p64 ulong 16 want
+p64 ulong 24 ulong 0
+rn = libcall get g_fn 10 g_rg 0 128
+if le rn long 0
+break
+end
+got = add got ulong rn
+if ge got ulong 56
+tl = rx_u32le ulong 48
+bl = rx_u32le ulong 52
+if and le tl ulong 512 le bl ulong 65536
+if ge got add ulong 56 add tl bl
+break
+end
+end
+end
+end
+p64 ulong 0 ulong fd
+cl2 = libcall get g_fn 11 g_rg 0 128
+put g_st 6 got
+ret verify_rx_frame
+end
+
+note ========================================================================
+note AppKit Styled Attribute Presets & Rich Reader Renderer
+note ========================================================================
+
+fn mk_para lspc f64 pspc f64 pbef f64 ind f64 align ulong to ulong
+ps = autorel_obj umsg0 umsg0 get g_cls 12 usl m_alloc usl m_init
+s0 = usl m_lspc
+p64 ulong 64 bitcast ulong lspc
+x = umsg0 ps s0
+s1 = usl m_pspc
+p64 ulong 64 bitcast ulong pspc
+x = umsg0 ps s1
+s2 = usl m_pbef
+p64 ulong 64 bitcast ulong pbef
+x = umsg0 ps s2
+if gt ind 0.0f64
+s3 = usl m_hind
+p64 ulong 64 bitcast ulong ind
+x = umsg0 ps s3
+s4 = usl m_find
+p64 ulong 64 bitcast ulong ind
+x = umsg0 ps s4
+end
+x = umsg1 ps usl m_setali align
+ret ps
+end
+
+fn mk_attr_dict fnt ulong clr ulong bg ulong para ulong under ulong to ulong
+d = umsg0 get g_cls 11 usl m_dict
+sset = usl m_setok
+x = umsg2 d sset fnt get g_ui 8
+x = umsg2 d sset clr get g_ui 9
+if ne bg ulong 0
+x = umsg2 d sset bg get g_ui 10
+end
+if ne para ulong 0
+x = umsg2 d sset para get g_ui 12
+end
+if ne under ulong 0
+num = umsg1 get g_cls 19 usl m_numi under
+x = umsg2 d sset num get g_ui 13
+cur = umsg0 get g_cls 22 usl m_ptcur
+x = umsg2 d sset cur get g_ui 15
+end
+ret retain_obj d
+end
+
+fn init_styles to void
+put g_ui 8 retain_obj nsstr k_font
+put g_ui 9 retain_obj nsstr k_color
+put g_ui 10 retain_obj nsstr k_bg
+put g_ui 11 retain_obj nsstr k_link
+put g_ui 12 retain_obj nsstr k_para
+put g_ui 13 retain_obj nsstr k_under
+put g_ui 15 retain_obj nsstr k_cursor
+
+note Neo-Hellenic Sovereign Silicon palette (Aegean Cobalt + Attic Gold + Parian Marble + Laurel + Terracotta)
+c_mbl = mkcolor 0.980f64 0.961f64 0.910f64 1.0f64
+c_par = mkcolor 0.937f64 0.914f64 0.855f64 1.0f64
+c_gld = mkcolor 0.961f64 0.718f64 0.192f64 1.0f64
+c_brz = mkcolor 0.784f64 0.608f64 0.235f64 1.0f64
+c_aeq = mkcolor 0.220f64 0.784f64 0.980f64 1.0f64
+c_lrl = mkcolor 0.369f64 0.918f64 0.831f64 1.0f64
+c_ter = mkcolor 0.914f64 0.396f64 0.345f64 1.0f64
+c_qbg = mkcolor 0.075f64 0.149f64 0.290f64 1.0f64
+c_cbg = mkcolor 0.024f64 0.067f64 0.141f64 1.0f64
+
+note 16: H1 (Baskerville Marble), 17: H2 (Palatino Attic Gold), 18: prose (Georgia Marble),
+note 19: quote (Attic Gold callout), 20: code (Laurel Mint mono), 21: link (Aegean Turquoise),
+note 22: eyebrow (Attic Gold mono), 23: Terracotta alarm, 24: Bronze meta/meander
+put g_ui 16 mk_attr_dict mkserif f_baskb 26.0f64 0.40f64 c_mbl ulong 0 mk_para 4.0f64 10.0f64 14.0f64 0.0f64 ulong 0 ulong 0
+put g_ui 17 mk_attr_dict mkserif f_palab 18.0f64 0.30f64 c_gld ulong 0 mk_para 3.5f64 8.0f64 14.0f64 0.0f64 ulong 0 ulong 0
+put g_ui 18 mk_attr_dict mkserif f_geor 15.0f64 0.0f64 c_par ulong 0 mk_para 5.5f64 9.5f64 0.0f64 0.0f64 ulong 0 ulong 0
+put g_ui 19 mk_attr_dict mkserif f_geori 14.0f64 0.23f64 c_gld c_qbg mk_para 4.5f64 8.0f64 4.0f64 16.0f64 ulong 0 ulong 0
+put g_ui 20 mk_attr_dict mkmonof 12.5f64 0.0f64 c_lrl c_cbg mk_para 3.5f64 6.0f64 2.0f64 16.0f64 ulong 0 ulong 0
+put g_ui 21 mk_attr_dict mkserif f_palab 14.5f64 0.23f64 c_aeq ulong 0 mk_para 4.5f64 7.5f64 6.0f64 0.0f64 ulong 0 ulong 1
+put g_ui 22 mk_attr_dict mkmonof 11.0f64 0.40f64 c_gld ulong 0 mk_para 2.0f64 4.0f64 0.0f64 0.0f64 ulong 0 ulong 0
+put g_ui 23 mk_attr_dict mkserif f_palab 16.0f64 0.30f64 c_ter ulong 0 mk_para 4.0f64 8.0f64 4.0f64 0.0f64 ulong 0 ulong 0
+put g_ui 24 mk_attr_dict mkmonof 11.0f64 0.0f64 c_brz ulong 0 mk_para 2.5f64 6.0f64 0.0f64 0.0f64 ulong 0 ulong 0
+end
+
+fn doc_append_str doc ulong ns ulong attrs ulong to void
+if eq ns ulong 0
+ret
+end
+as_obj = autorel_obj umsg2 umsg0 get g_cls 10 usl m_alloc usl m_initas ns attrs
+x = umsg1 doc usl m_appas as_obj
+end
+
+fn doc_append_txt doc ulong s view uchar * attrs ulong to void
+doc_append_str doc nsstr s attrs
+end
+
+fn doc_append_out doc ulong p ulong attrs ulong to void
+put g_out p uchar 0
+doc_append_str doc nsstr_out attrs
+end
+
+fn doc_append_line doc ulong n ulong attrs ulong to void
+put g_line n uchar 0
+doc_append_str doc nsstr_line attrs
+end
+
+fn copy_rx_to_line start ulong n ulong addnl bool to ulong
+lim = n
+if gt lim ulong 4090
+lim = ulong 4090
+end
+for i ulong lim bound 4096
+put g_line i get g_rx add start i
+end
+if addnl
+put g_line lim uchar 10
+lim = add lim ulong 1
+end
+put g_line lim uchar 0
+ret lim
+end
+
+fn copy_rx_pref_to_line pre view uchar * start ulong n ulong to ulong
+pl = len pre
+for i ulong pl bound 16
+put g_line i get pre i
+end
+lim = n
+if gt add pl lim ulong 4090
+lim = sub ulong 4090 pl
+end
+for i ulong lim bound 4096
+put g_line add pl i get g_rx add start i
+end
+tot = add pl lim
+put g_line tot uchar 10
+tot = add tot ulong 1
+put g_line tot uchar 0
+ret tot
+end
+
+fn render_link_line doc ulong start ulong n ulong to void
+sep = ulong 0
+found = false
+if gt n ulong 3
+lim = sub n ulong 2
+for i ulong lim bound 2048
+if eq get g_rx add start i uchar 32
+if eq get g_rx add add start i ulong 1 uchar 124
+if eq get g_rx add add start i ulong 2 uchar 32
+sep = i
+found = true
+break
+end
+end
+end
+end
+end
+if not found
+ln = copy_rx_to_line start n true
+doc_append_line doc ln get g_ui 18
+ret
+end
+llen = sep
+ulen = sub n add sep ulong 3
+if gt ulen ulong 1024
+ulen = ulong 1024
+end
+for i ulong ulen bound 1024
+put g_link i get g_rx add add start add sep ulong 3 i
+end
+put g_link ulen uchar 0
+ns_url = nsstr_link
+d = autorel_obj umsg0 get g_ui 21 usl m_mcopy
+x = umsg2 d usl m_setok ns_url get g_ui 11
+pl = len s_arr
+for i ulong pl bound 8
+put g_line i get s_arr i
+end
+if gt add pl llen ulong 4090
+llen = sub ulong 4090 pl
+end
+for i ulong llen bound 2048
+put g_line add pl i get g_rx add start i
+end
+put g_line add pl llen uchar 0
+doc_append_str doc nsstr_line d
+p = ulong 0
+p = out_txt p s_lp
+for i ulong ulen bound 1024
+p = out_ch p get g_link i
+end
+p = out_txt p s_rp
+doc_append_out doc p get g_ui 24
+end
+
+fn rx_has_prefix start ulong n ulong pre view uchar * to bool
+pl = len pre
+if lt n pl
+ret false
+end
+for i ulong pl bound 16
+if ne get g_rx add start i get pre i
+ret false
+end
+end
+ret true
+end
+
+text p_h1 "# "
+text p_h2 "## "
+text p_qt "> "
+text p_cd "` "
+text p_lk "@link "
+
+fn render_one_line doc ulong start ulong n ulong to void
+if eq n ulong 0
+doc_append_txt doc s_nl get g_ui 24
+ret
+end
+if rx_has_prefix start n p_lk
+render_link_line doc add start ulong 6 sub n ulong 6
+ret
+end
+if rx_has_prefix start n p_h2
+ln = copy_rx_to_line add start ulong 3 sub n ulong 3 true
+doc_append_line doc ln get g_ui 17
+ret
+end
+if rx_has_prefix start n p_h1
+ln = copy_rx_to_line add start ulong 2 sub n ulong 2 true
+doc_append_line doc ln get g_ui 16
+ret
+end
+if rx_has_prefix start n p_qt
+ln = copy_rx_pref_to_line s_qpre add start ulong 2 sub n ulong 2
+doc_append_line doc ln get g_ui 19
+ret
+end
+if rx_has_prefix start n p_cd
+ln = copy_rx_pref_to_line s_cpre add start ulong 2 sub n ulong 2
+doc_append_line doc ln get g_ui 20
+ret
+end
+ln = copy_rx_to_line start n true
+doc_append_line doc ln get g_ui 18
+end
+
+fn render_doc_header doc ulong to void
+fl = get g_st 1
+p = ulong 0
+p = out_txt p s_eyebrow
+if ne and fl ulong 1 ulong 0
+p = out_txt p s_f_nat
+else
+p = out_txt p s_f_tls
+end
+if ne and fl ulong 2 ulong 0
+p = out_txt p s_f_hit
+end
+if ne and fl ulong 8 ulong 0
+p = out_txt p s_f_trn
+end
+p = out_txt p s_nl
+doc_append_out doc p get g_ui 22
+
+tl = get g_st 4
+if gt tl ulong 0
+ln = copy_rx_to_line ulong 56 tl true
+if eq get g_st 0 ulong 0
+doc_append_line doc ln get g_ui 16
+else
+doc_append_line doc ln get g_ui 23
+end
+end
+
+p = ulong 0
+p = out_url p
+p = out_txt p s_dot
+p = out_txt p s_rcpt_pre
+p = out_hex p ulong 32
+p = out_txt p s_nl
+doc_append_out doc p get g_ui 24
+doc_append_txt doc s_rule get g_ui 24
+end
+
+fn render_verified_page to void
+doc = autorel_obj umsg0 umsg0 get g_cls 9 usl m_alloc usl m_init
+render_doc_header doc
+bstart = add ulong 56 get g_st 4
+blen = get g_st 5
+pos = ulong 0
+while lt pos blen bound 4096
+ls = pos
+while lt pos blen bound 65536
+if eq get g_rx add bstart pos uchar 10
+break
+end
+pos = add pos ulong 1
+end
+render_one_line doc add bstart ls sub pos ls
+if lt pos blen
+pos = add pos ulong 1
+end
+end
+tv = get g_ui 6
+ts = umsg0 tv usl m_tsto
+x = umsg1 ts usl m_setas doc
+x = umsg1 tv usl m_scrtop ulong 0
+end
+
+fn render_error_page is_tamper bool to void
+doc = autorel_obj umsg0 umsg0 get g_cls 9 usl m_alloc usl m_init
+if is_tamper
+doc_append_txt doc s_tam_title get g_ui 23
+doc_append_txt doc s_rule get g_ui 24
+doc_append_txt doc s_tam_body get g_ui 18
+else
+doc_append_txt doc s_off_title get g_ui 23
+doc_append_txt doc s_rule get g_ui 24
+doc_append_txt doc s_off_body get g_ui 18
+end
+tv = get g_ui 6
+ts = umsg0 tv usl m_tsto
+x = umsg1 ts usl m_setas doc
+x = umsg1 tv usl m_scrtop ulong 0
+end
+
+fn update_status_bars to void
+rss = query_rss
+st = get g_st 0
+p = ulong 0
+clr = mkcolor 0.204f64 0.827f64 0.600f64 1.0f64
+if eq st ulong 98
+p = out_txt p s_tam_pre
+clr = mkcolor 0.973f64 0.443f64 0.443f64 1.0f64
+else
+if eq st ulong 99
+p = out_txt p s_off_pre
+p = out_u64 p get g_st 9
+clr = mkcolor 0.984f64 0.749f64 0.141f64 1.0f64
+else
+if eq st ulong 0
+p = out_txt p s_ok_pre
+else
+if eq st ulong 1
+p = out_txt p s_blk_pre
+clr = mkcolor 0.984f64 0.749f64 0.141f64 1.0f64
+else
+if eq st ulong 2
+p = out_txt p s_tls_pre
+clr = mkcolor 0.984f64 0.749f64 0.141f64 1.0f64
+else
+p = out_txt p s_bad_pre
+clr = mkcolor 0.984f64 0.749f64 0.141f64 1.0f64
+end
+end
+end
+p = out_hex p ulong 8
+p = out_txt p s_pipe
+p = out_txt p s_scr_lbl
+p = out_u64 p get g_st 3
+p = out_txt p s_pipe
+p = out_txt p s_trk_lbl
+p = out_u64 p get g_st 2
+p = out_txt p s_pipe
+p = out_txt p s_zjs
+end
+end
+put g_out p uchar 0
+slbl = get g_ui 4
+x = umsg1 slbl usl m_settc clr
+x = umsg1 slbl usl m_setstr nsstr_out
+
+p = ulong 0
+p = out_txt p s_bin_lbl
+p = out_u64 p div get g_st 7 ulong 1024
+p = out_txt p s_kb
+p = out_txt p s_ram_lbl
+p = out_mb1 p rss
+p = out_txt p s_mb
+put g_out p uchar 0
+x = umsg1 get g_ui 5 usl m_setstr nsstr_out
+end
+
+fn navigate_current nocache ulong record_hist bool to void
+normalize_url
+if record_hist
+hist_push
+end
+x = umsg1 get g_ui 3 usl m_setstr nsstr_url
+rc = omnet_fetch nocache
+if eq rc ulong 0
+render_verified_page
+put g_st 11 add get g_st 11 ulong 1
+else
+if eq rc ulong 2
+render_error_page true
+else
+render_error_page false
+end
+end
+update_status_bars
+end
+
+fn navigate_txt s view uchar * to void
+set_url_txt s
+navigate_current ulong 0 true
+end
+
+fn copy_nsstr_to_url ns ulong to bool
+if eq ns ulong 0
+ret false
+end
+cstr = umsg0 ns usl m_cstr
+if eq cstr ulong 0
+ret false
+end
+p64 ulong 0 cstr
+slen = ulong libcall get g_fn 14 g_rg 0 128
+if eq slen ulong 0
+ret false
+end
+if gt slen ulong 1024
+slen = ulong 1024
+end
+p64 ulong 0 ulong libptr g_url 0 1040
+p64 ulong 8 cstr
+p64 ulong 16 slen
+lr = libcall get g_fn 13 g_rg 0 128
+put g_url slen uchar 0
+put g_st 14 slen
+ret true
+end
+
+note ========================================================================
+note Objective-C callback dispatcher (libback slots k = 0..13)
+note ========================================================================
+
+fn libback k ulong a ulong b ulong c ulong d ulong e ulong to ulong
+if eq k ulong 0
+ns = umsg0 get g_ui 3 usl m_strval
+if copy_nsstr_to_url ns
+navigate_current ulong 0 true
+end
+ret ulong 0
+end
+if eq k ulong 1
+navigate_current ulong 1 false
+ret ulong 0
+end
+if eq k ulong 2
+navigate_txt u_home
+ret ulong 0
+end
+if eq k ulong 3
+navigate_txt u_aien
+ret ulong 0
+end
+if eq k ulong 4
+navigate_txt u_ip
+ret ulong 0
+end
+if eq k ulong 5
+navigate_txt u_harm
+ret ulong 0
+end
+if eq k ulong 6
+navigate_txt u_shld
+ret ulong 0
+end
+if eq k ulong 7
+navigate_txt u_wall
+ret ulong 0
+end
+if eq k ulong 8
+navigate_txt u_sprk
+ret ulong 0
+end
+if eq k ulong 9
+if hist_pop
+navigate_current ulong 0 false
+end
+ret ulong 0
+end
+if eq k ulong 10
+if ne d ulong 0
+sab = usl m_abss
+ok = and umsg1 d usl m_resp sab ulong 255
+str = d
+if eq ok ulong 1
+str = umsg0 d sab
+end
+if copy_nsstr_to_url str
+navigate_current ulong 0 true
+end
+end
+ret ulong 1
+end
+if eq k ulong 11
+x = umsg1 get g_ui 1 usl m_firstr get g_ui 3
+ret ulong 0
+end
+if eq k ulong 12
+x = umsg1 get g_ui 0 usl m_term ulong 0
+ret ulong 0
+end
+if eq k ulong 13
+ret ulong 1
+end
+ret ulong 0
+end
+
+note ========================================================================
+note AppKit UI Construction
+note ========================================================================
+
+fn style_layer vw ulong bg ulong brd ulong rad f64 bw f64 to void
+x = umsg1 vw usl m_wlayer ulong 1
+ly = umsg0 vw usl m_layer
+if eq ly ulong 0
+ret
+end
+if ne bg ulong 0
+x = umsg1 ly usl m_bg umsg0 bg usl m_cgclr
+end
+if ne brd ulong 0
+x = umsg1 ly usl m_bclr umsg0 brd usl m_cgclr
+end
+sc = usl m_crad
+p64 ulong 64 bitcast ulong rad
+x = umsg0 ly sc
+sb = usl m_bwid
+p64 ulong 64 bitcast ulong bw
+x = umsg0 ly sb
+x = umsg1 ly usl m_masks ulong 1
+end
+
+fn paint_btn b ulong title view uchar * bg ulong brd ulong fg ulong to void
+style_layer b bg brd 6.5f64 1.0f64
+fnt = mksysf 12.0f64 0.23f64
+ps = mk_para 0.0f64 0.0f64 0.0f64 0.0f64 ulong 1
+d = umsg0 get g_cls 11 usl m_dict
+x = umsg2 d usl m_setok fnt get g_ui 8
+x = umsg2 d usl m_setok fg get g_ui 9
+x = umsg2 d usl m_setok ps get g_ui 12
+as_t = autorel_obj umsg2 umsg0 get g_cls 10 usl m_alloc usl m_initas nsstr title d
+x = umsg1 b usl m_setat as_t
+end
+
+fn mk_pill_btn cv ulong title view uchar * sel ulong x f64 w f64 to ulong
+b = umsg0 get g_cls 6 usl m_alloc
+sfr = usl m_initfr
+urect x 652.0f64 w 26.0f64
+b = umsg0 b sfr
+x0 = umsg1 b usl m_setbor ulong 0
+x0 = umsg1 b usl m_settar get g_ui 2
+x0 = umsg1 b usl m_setact sel
+x0 = umsg1 b usl m_mask ulong 8
+x0 = umsg1 cv usl m_addsub b
+ret b
+end
+
+fn mk_band cv ulong x f64 w f64 clr ulong to void
+v = umsg0 get g_cls 18 usl m_alloc
+sfr = usl m_initfr
+urect x 747.0f64 w 3.0f64
+v = umsg0 v sfr
+style_layer v clr ulong 0 0.0f64 0.0f64
+x0 = umsg1 v usl m_mask ulong 10
+x0 = umsg1 cv usl m_addsub v
+end
+
+fn mk_label cv ulong ns ulong x f64 y f64 w f64 h f64 to ulong
+lb = umsg0 get g_cls 3 usl m_alloc
+sfr = usl m_initfr
+urect x y w h
+lb = umsg0 lb sfr
+x0 = umsg1 lb usl m_seted ulong 0
+x0 = umsg1 lb usl m_setsel ulong 0
+x0 = umsg1 lb usl m_setbez ulong 0
+x0 = umsg1 lb usl m_setbor ulong 0
+x0 = umsg1 lb usl m_drawsbg ulong 0
+x0 = umsg1 lb usl m_setstr ns
+x0 = umsg1 cv usl m_addsub lb
+ret lb
+end
+
+fn add_menu_item menu ulong nst ulong sel ulong nsk ulong tar ulong to void
+mi = umsg3 umsg0 get g_cls 17 usl m_alloc usl m_initi nst sel nsk
+if ne tar ulong 0
+x = umsg1 mi usl m_settar tar
+end
+x = umsg1 menu usl m_additem mi
+end
+
+fn setup_menus app ulong to void
+me = get g_ui 2
+mbar = umsg0 umsg0 get g_cls 16 usl m_alloc usl m_init
+
+mi0 = umsg0 umsg0 get g_cls 17 usl m_alloc usl m_init
+m0 = umsg1 umsg0 get g_cls 16 usl m_alloc usl m_initt nsstr x_mapp
+add_menu_item m0 nsstr x_mquit usl m_term nsstr x_kq app
+x = umsg1 mi0 usl m_setsubm m0
+x = umsg1 mbar usl m_additem mi0
+
+mi1 = umsg0 umsg0 get g_cls 17 usl m_alloc usl m_init
+m1 = umsg1 umsg0 get g_cls 16 usl m_alloc usl m_initt nsstr x_medit
+add_menu_item m1 nsstr x_mcut usl m_cut nsstr x_kx ulong 0
+add_menu_item m1 nsstr x_mcopy usl m_copy nsstr x_kc ulong 0
+add_menu_item m1 nsstr x_mpaste usl m_paste nsstr x_kv ulong 0
+add_menu_item m1 nsstr x_msel usl m_selall nsstr x_ka ulong 0
+x = umsg1 mi1 usl m_setsubm m1
+x = umsg1 mbar usl m_additem mi1
+
+mi2 = umsg0 umsg0 get g_cls 17 usl m_alloc usl m_init
+m2 = umsg1 umsg0 get g_cls 16 usl m_alloc usl m_initt nsstr x_mnav
+add_menu_item m2 nsstr x_mfoc usl d_foc nsstr x_kl me
+add_menu_item m2 nsstr x_mrel usl d_rel nsstr x_kr me
+add_menu_item m2 nsstr x_mback usl d_back nsstr x_kbr me
+add_menu_item m2 nsstr x_bm1 usl d_home nsstr x_k1 me
+add_menu_item m2 nsstr x_bm2 usl d_aien nsstr x_k2 me
+add_menu_item m2 nsstr x_bm3 usl d_ip nsstr x_k3 me
+add_menu_item m2 nsstr x_bm4 usl d_harm nsstr x_k4 me
+add_menu_item m2 nsstr x_bm5 usl d_shld nsstr x_k5 me
+add_menu_item m2 nsstr x_bm6 usl d_wall nsstr x_k6 me
+x = umsg1 mi2 usl m_setsubm m2
+x = umsg1 mbar usl m_additem mi2
+
+x = umsg1 app usl m_setmenu mbar
+end
+
+fn register_delegate to bool
+set_nm c_del
+p64 ulong 0 get g_cls 14
+p64 ulong 8 ulong libptr g_nm 0 1024
+p64 ulong 16 ulong 0
+lr = libcall get g_fn 3 g_rg 0 128
+cl = g64 ulong 0
+if eq cl ulong 0
+ret false
+end
+ok = true
+ok = and ok add_method cl d_go ulong 0 t_v1
+ok = and ok add_method cl d_rel ulong 1 t_v1
+ok = and ok add_method cl d_home ulong 2 t_v1
+ok = and ok add_method cl d_aien ulong 3 t_v1
+ok = and ok add_method cl d_ip ulong 4 t_v1
+ok = and ok add_method cl d_harm ulong 5 t_v1
+ok = and ok add_method cl d_shld ulong 6 t_v1
+ok = and ok add_method cl d_wall ulong 7 t_v1
+ok = and ok add_method cl d_sprk ulong 8 t_v1
+ok = and ok add_method cl d_back ulong 9 t_v1
+ok = and ok add_method cl d_link ulong 10 t_lnk
+ok = and ok add_method cl d_foc ulong 11 t_v1
+ok = and ok add_method cl d_wcls ulong 12 t_v1
+ok = and ok add_method cl d_term ulong 13 t_b1
+if not ok
+ret false
+end
+p64 ulong 0 cl
+lr = libcall get g_fn 5 g_rg 0 128
+me = umsg0 umsg0 cl usl m_alloc usl m_init
+put g_ui 2 me
+ret ne me ulong 0
+end
+
+fn build_bookmarks cv ulong to void
+note 7 color-coded Neo-Hellenic Sovereign bookmark pills
+b1 = mk_pill_btn cv x_bm1 usl d_home 18.0f64 84.0f64
+paint_btn b1 x_bm1 mkcolor 0.075f64 0.165f64 0.314f64 1.0f64 mkcolor 0.945f64 0.718f64 0.192f64 1.0f64 mkcolor 0.996f64 0.976f64 0.906f64 1.0f64
+
+b2 = mk_pill_btn cv x_bm2 usl d_aien 110.0f64 82.0f64
+paint_btn b2 x_bm2 mkcolor 0.039f64 0.188f64 0.188f64 1.0f64 mkcolor 0.180f64 0.800f64 0.443f64 1.0f64 mkcolor 0.863f64 0.988f64 0.906f64 1.0f64
+
+b3 = mk_pill_btn cv x_bm3 usl d_ip 200.0f64 96.0f64
+paint_btn b3 x_bm3 mkcolor 0.039f64 0.165f64 0.282f64 1.0f64 mkcolor 0.133f64 0.827f64 0.933f64 1.0f64 mkcolor 0.812f64 0.980f64 0.996f64 1.0f64
+
+b4 = mk_pill_btn cv x_bm4 usl d_harm 304.0f64 92.0f64
+paint_btn b4 x_bm4 mkcolor 0.184f64 0.141f64 0.078f64 1.0f64 mkcolor 0.961f64 0.620f64 0.043f64 1.0f64 mkcolor 0.996f64 0.953f64 0.780f64 1.0f64
+
+b5 = mk_pill_btn cv x_bm5 usl d_shld 404.0f64 76.0f64
+paint_btn b5 x_bm5 mkcolor 0.035f64 0.169f64 0.157f64 1.0f64 mkcolor 0.176f64 0.831f64 0.749f64 1.0f64 mkcolor 0.800f64 0.984f64 0.945f64 1.0f64
+
+b6 = mk_pill_btn cv x_bm6 usl d_wall 488.0f64 120.0f64
+paint_btn b6 x_bm6 mkcolor 0.216f64 0.086f64 0.125f64 1.0f64 mkcolor 0.878f64 0.353f64 0.278f64 1.0f64 mkcolor 1.0f64 0.894f64 0.882f64 1.0f64
+
+b7 = mk_pill_btn cv x_bm7 usl d_sprk 616.0f64 72.0f64
+paint_btn b7 x_bm7 mkcolor 0.114f64 0.110f64 0.275f64 1.0f64 mkcolor 0.655f64 0.545f64 0.980f64 1.0f64 mkcolor 0.929f64 0.914f64 0.996f64 1.0f64
+end
+
+fn build_top_chrome cv ulong to void
+me = get g_ui 2
+sfr = usl m_initfr
+note Mediterranean Sapphire pediment header + Burnished Attic Gold frieze
+bar = umsg0 get g_cls 18 usl m_alloc
+urect 0.0f64 644.0f64 1080.0f64 106.0f64
+bar = umsg0 bar sfr
+style_layer bar mkcolor 0.043f64 0.118f64 0.239f64 1.0f64 ulong 0 0.0f64 0.0f64
+x = umsg1 bar usl m_mask ulong 10
+x = umsg1 cv usl m_addsub bar
+
+note 4-strand Neo-Hellenic spectrum entablature bar at top edge
+mk_band cv 0.0f64 270.0f64 mkcolor 0.133f64 0.827f64 0.933f64 1.0f64
+mk_band cv 270.0f64 270.0f64 mkcolor 0.961f64 0.718f64 0.192f64 1.0f64
+mk_band cv 540.0f64 270.0f64 mkcolor 0.180f64 0.800f64 0.443f64 1.0f64
+mk_band cv 810.0f64 270.0f64 mkcolor 0.878f64 0.353f64 0.278f64 1.0f64
+
+note Burnished Attic Gold architectural hairline below pediment
+divl = umsg0 get g_cls 18 usl m_alloc
+urect 0.0f64 643.0f64 1080.0f64 1.5f64
+divl = umsg0 divl sfr
+style_layer divl mkcolor 0.784f64 0.608f64 0.235f64 0.85f64 ulong 0 0.0f64 0.0f64
+x = umsg1 divl usl m_mask ulong 10
+x = umsg1 cv usl m_addsub divl
+
+note Engraved Gold Omega medallion emblem
+med = umsg0 get g_cls 18 usl m_alloc
+urect 16.0f64 691.0f64 34.0f64 34.0f64
+med = umsg0 med sfr
+style_layer med mkcolor 0.067f64 0.157f64 0.310f64 1.0f64 mkcolor 0.961f64 0.718f64 0.192f64 1.0f64 17.0f64 1.3f64
+x = umsg1 med usl m_mask ulong 8
+x = umsg1 cv usl m_addsub med
+
+logo = mk_label cv nsstr x_omega 17.0f64 693.0f64 32.0f64 28.0f64
+x = umsg1 logo usl m_setfnt mkserif f_baskb 22.0f64 0.40f64
+x = umsg1 logo usl m_settc mkcolor 0.961f64 0.718f64 0.192f64 1.0f64
+x = umsg1 logo usl m_setali ulong 1
+x = umsg1 logo usl m_mask ulong 8
+
+note Back button
+bb = umsg0 get g_cls 6 usl m_alloc
+urect 58.0f64 694.0f64 34.0f64 28.0f64
+bb = umsg0 bb sfr
+x = umsg1 bb usl m_setbor ulong 0
+x = umsg1 bb usl m_settar me
+x = umsg1 bb usl m_setact usl d_back
+x = umsg1 bb usl m_mask ulong 8
+paint_btn bb x_back mkcolor 0.067f64 0.165f64 0.325f64 1.0f64 mkcolor 0.784f64 0.608f64 0.235f64 0.85f64 mkcolor 0.980f64 0.961f64 0.910f64 1.0f64
+x = umsg1 cv usl m_addsub bb
+
+note Address bar NSTextField inside golden-rimmed Aegean obsidian pill wrapper (zero gray bezel)
+fbox = umsg0 get g_cls 18 usl m_alloc
+urect 100.0f64 694.0f64 810.0f64 28.0f64
+fbox = umsg0 fbox sfr
+style_layer fbox mkcolor 0.024f64 0.067f64 0.149f64 1.0f64 mkcolor 0.784f64 0.608f64 0.235f64 0.90f64 7.0f64 1.2f64
+x = umsg1 fbox usl m_mask ulong 10
+x = umsg1 cv usl m_addsub fbox
+
+fld = umsg0 get g_cls 3 usl m_alloc
+urect 110.0f64 698.0f64 790.0f64 20.0f64
+fld = umsg0 fld sfr
+x = umsg1 fld usl m_setbez ulong 0
+x = umsg1 fld usl m_setbor ulong 0
+x = umsg1 fld usl m_drawsbg ulong 0
+x = umsg1 fld usl m_frt ulong 1
+x = umsg1 fld usl m_settc mkcolor 0.980f64 0.961f64 0.910f64 1.0f64
+x = umsg1 fld usl m_setfnt mkmonof 13.0f64 0.0f64
+x = umsg1 fld usl m_placeh nsstr x_hint
+x = umsg1 fld usl m_setstr nsstr u_home
+x = umsg1 fld usl m_settar me
+x = umsg1 fld usl m_setact usl d_go
+x = umsg1 fld usl m_mask ulong 10
+x = umsg1 cv usl m_addsub fld
+put g_ui 3 fld
+
+note Burnished Attic Gold "Go" coin button
+bg_go = mkcolor 0.851f64 0.608f64 0.149f64 1.0f64
+br_go = mkcolor 0.988f64 0.827f64 0.302f64 1.0f64
+fg_dk = mkcolor 0.027f64 0.078f64 0.173f64 1.0f64
+bgo = umsg0 get g_cls 6 usl m_alloc
+urect 920.0f64 694.0f64 64.0f64 28.0f64
+bgo = umsg0 bgo sfr
+x = umsg1 bgo usl m_setbor ulong 0
+x = umsg1 bgo usl m_settar me
+x = umsg1 bgo usl m_setact usl d_go
+x = umsg1 bgo usl m_mask ulong 9
+paint_btn bgo x_go bg_go br_go fg_dk
+x = umsg1 cv usl m_addsub bgo
+
+note Aegean Sapphire "Reload" button
+fg_mb = mkcolor 0.980f64 0.961f64 0.910f64 1.0f64
+brel = umsg0 get g_cls 6 usl m_alloc
+urect 992.0f64 694.0f64 70.0f64 28.0f64
+brel = umsg0 brel sfr
+x = umsg1 brel usl m_setbor ulong 0
+x = umsg1 brel usl m_settar me
+x = umsg1 brel usl m_setact usl d_rel
+x = umsg1 brel usl m_mask ulong 9
+paint_btn brel x_rel mkcolor 0.067f64 0.169f64 0.329f64 1.0f64 mkcolor 0.220f64 0.784f64 0.980f64 0.90f64 fg_mb
+x = umsg1 cv usl m_addsub brel
+
+build_bookmarks cv
+
+note Right Neo-Hellenic emblem stamp
+pb = mk_label cv nsstr x_proto 720.0f64 655.0f64 342.0f64 20.0f64
+x = umsg1 pb usl m_setfnt mkmonof 10.5f64 0.30f64
+x = umsg1 pb usl m_settc mkcolor 0.961f64 0.718f64 0.192f64 1.0f64
+x = umsg1 pb usl m_setali ulong 2
+x = umsg1 pb usl m_mask ulong 9
+end
+
+fn build_status_and_reader cv ulong to void
+sfr = usl m_initfr
+note Security & telemetry pill bar (Deep Aegean + Burnished Gold hairline)
+pill = umsg0 get g_cls 18 usl m_alloc
+urect 18.0f64 600.0f64 1044.0f64 34.0f64
+pill = umsg0 pill sfr
+style_layer pill mkcolor 0.047f64 0.114f64 0.231f64 1.0f64 mkcolor 0.784f64 0.608f64 0.235f64 0.55f64 8.0f64 1.0f64
+x = umsg1 pill usl m_mask ulong 10
+x = umsg1 cv usl m_addsub pill
+
+slbl = mk_label cv nsstr x_emp 32.0f64 606.0f64 730.0f64 20.0f64
+x = umsg1 slbl usl m_setfnt mkmonof 11.5f64 0.23f64
+x = umsg1 slbl usl m_settc mkcolor 0.180f64 0.800f64 0.443f64 1.0f64
+x = umsg1 slbl usl m_mask ulong 10
+put g_ui 4 slbl
+
+mlbl = mk_label cv nsstr x_emp 770.0f64 606.0f64 278.0f64 20.0f64
+x = umsg1 mlbl usl m_setfnt mkmonof 11.5f64 0.23f64
+x = umsg1 mlbl usl m_settc mkcolor 0.961f64 0.718f64 0.192f64 1.0f64
+x = umsg1 mlbl usl m_setali ulong 2
+x = umsg1 mlbl usl m_mask ulong 9
+put g_ui 5 mlbl
+
+note Scrollable Monumental Reader Stele (Aegean Velvet + Burnished Gold rim)
+bg_card = mkcolor 0.035f64 0.098f64 0.200f64 1.0f64
+sv = umsg0 get g_cls 7 usl m_alloc
+urect 18.0f64 18.0f64 1044.0f64 570.0f64
+sv = umsg0 sv sfr
+x = umsg1 sv usl m_bortyp ulong 0
+x = umsg1 sv usl m_vscr ulong 1
+x = umsg1 sv usl m_hscr ulong 0
+x = umsg1 sv usl m_autoh ulong 1
+x = umsg1 sv usl m_drawsbg ulong 1
+x = umsg1 sv usl m_bg bg_card
+x = umsg1 sv usl m_mask ulong 18
+style_layer sv bg_card mkcolor 0.784f64 0.608f64 0.235f64 0.70f64 10.0f64 1.2f64
+
+tv = umsg0 get g_cls 8 usl m_alloc
+urect 0.0f64 0.0f64 1044.0f64 570.0f64
+tv = umsg0 tv sfr
+x = umsg1 tv usl m_seted ulong 0
+x = umsg1 tv usl m_setsel ulong 1
+x = umsg1 tv usl m_rich ulong 1
+x = umsg1 tv usl m_drawsbg ulong 1
+x = umsg1 tv usl m_bg bg_card
+x = umsg1 tv usl m_autol ulong 0
+sins = usl m_inset
+usize2 28.0f64 22.0f64
+x = umsg0 tv sins
+x = umsg1 tv usl m_hres ulong 0
+x = umsg1 tv usl m_vres ulong 1
+x = umsg1 tv usl m_mask ulong 2
+smin = usl m_minsz
+usize2 0.0f64 570.0f64
+x = umsg0 tv smin
+smax = usl m_maxsz
+usize2 10000000.0f64 10000000.0f64
+x = umsg0 tv smax
+tc = umsg0 tv usl m_tc
+stcsz = usl m_tcsz
+usize2 980.0f64 10000000.0f64
+x = umsg0 tc stcsz
+x = umsg1 tc usl m_tcw ulong 1
+x = umsg1 tv usl m_lta get g_ui 21
+x = umsg1 tv usl m_setdel get g_ui 2
+
+x = umsg1 sv usl m_docv tv
+x = umsg1 cv usl m_addsub sv
+put g_ui 6 tv
+put g_ui 7 sv
+end
+
+fn build_window_ui policy ulong to bool
+app = umsg0 get g_cls 0 usl m_shared
+put g_ui 0 app
+x = umsg1 app usl m_policy policy
+if not register_delegate
+ret false
+end
+x = umsg1 app usl m_setdel get g_ui 2
+init_styles
+setup_menus app
+
+w = umsg0 get g_cls 1 usl m_alloc
+swi = usl m_initwi
+urect 140.0f64 80.0f64 1080.0f64 750.0f64
+w = umsg3 w swi ulong 15 ulong 2 ulong 0
+if eq w ulong 0
+ret false
+end
+put g_ui 1 w
+x = umsg1 w usl m_title nsstr x_wtitle
+x = umsg1 w usl m_tbtrans ulong 1
+x = umsg1 w usl m_bg mkcolor 0.027f64 0.078f64 0.173f64 1.0f64
+dark = umsg1 get g_cls 13 usl m_apprn nsstr s_darkaqua
+if ne dark ulong 0
+x = umsg1 w usl m_setappr dark
+end
+smin = usl m_minsz
+usize2 780.0f64 520.0f64
+x = umsg0 w smin
+x = umsg1 w usl m_setdel get g_ui 2
+
+cv = umsg0 w usl m_conten
+build_top_chrome cv
+build_status_and_reader cv
+sz = query_bin_size
+ret true
+end
+
+fn launch_ui to int
+pool = umsg0 umsg0 get g_cls 15 usl m_alloc usl m_init
+if not build_window_ui ulong 0
+ret int 4
+end
+navigate_txt u_home
+app = get g_ui 0
+w = get g_ui 1
+x = umsg0 app usl m_finish
+x = umsg1 w usl m_front ulong 0
+x = umsg1 app usl m_act ulong 1
+x = umsg0 app usl m_run
+ret int 0
+end
+
+note ========================================================================
+note Runtime init, environment config, and OMEGA_BROWSER_CHECK=1 headless verifier
+note ========================================================================
+
+fn parse_env_port to void
+put g_st 9 ulong 18770
+set_nm s_env_port
+p64 ulong 0 ulong libptr g_nm 0 1024
+ev = ulong libcall get g_fn 6 g_rg 0 128
+if eq ev ulong 0
+ret
+end
+p64 ulong 0 ev
+slen = ulong libcall get g_fn 14 g_rg 0 128
+if or eq slen ulong 0 gt slen ulong 6
+ret
+end
+p64 ulong 0 ulong libptr g_nm2 0 256
+p64 ulong 8 ev
+p64 ulong 16 slen
+lr = libcall get g_fn 13 g_rg 0 128
+val = ulong 0
+for i ulong slen bound 6
+c = ulong get g_nm2 i
+if or lt c ulong 48 gt c ulong 57
+ret
+end
+val = add mul val ulong 10 sub c ulong 48
+end
+if and gt val ulong 0 le val ulong 65535
+put g_st 9 val
+end
+end
+
+fn is_check_mode to bool
+set_nm s_env_chk
+p64 ulong 0 ulong libptr g_nm 0 1024
+ev = ulong libcall get g_fn 6 g_rg 0 128
+ret ne ev ulong 0
+end
+
+fn init_rt to bool
+set_nm s_appkit
+p64 ulong 0 ulong libptr g_nm 0 1024
+p64 ulong 8 ulong 2
+lr = libcall ulong libfn 0 g_rg 0 128
+h0 = g64 ulong 0
+set_nm s_found
+p64 ulong 0 ulong libptr g_nm 0 1024
+p64 ulong 8 ulong 2
+lr = libcall ulong libfn 0 g_rg 0 128
+h1 = g64 ulong 0
+if or eq h0 ulong 0 eq h1 ulong 0
+ret false
+end
+put g_fn 0 sym s_gc
+put g_fn 1 sym s_sr
+put g_fn 2 sym s_ms
+put g_fn 3 sym s_acp
+put g_fn 4 sym s_cam
+put g_fn 5 sym s_rcp
+put g_fn 6 sym s_getenv
+put g_fn 7 sym s_socket
+put g_fn 8 sym s_connect
+put g_fn 9 sym s_send
+put g_fn 10 sym s_recv
+put g_fn 11 sym s_close
+put g_fn 12 sym s_setsockopt
+put g_fn 13 sym s_memcpy
+put g_fn 14 sym s_strlen
+put g_fn 15 sym s_task_info
+put g_fn 16 sym s_mach_self
+for i ulong 17
+if eq get g_fn i ulong 0
+ret false
+end
+end
+p64 ulong 0 ulong libptr g_info 0 64
+p64 ulong 8 get g_fn 16
+p64 ulong 16 ulong 4
+lr = libcall get g_fn 13 g_rg 0 128
+ms = ulong 0
+for i ulong 4
+ms = or ms shl ulong get g_info i mul i ulong 8
+end
+put g_st 10 ms
+put g_cls 0 ucl c_app
+put g_cls 1 ucl c_win
+put g_cls 2 ucl c_str
+put g_cls 3 ucl c_fld
+put g_cls 4 ucl c_clr
+put g_cls 5 ucl c_fnt
+put g_cls 6 ucl c_btn
+put g_cls 7 ucl c_scr
+put g_cls 8 ucl c_tv
+put g_cls 9 ucl c_mas
+put g_cls 10 ucl c_as
+put g_cls 11 ucl c_mdict
+put g_cls 12 ucl c_para
+put g_cls 13 ucl c_appr
+put g_cls 14 ucl c_obj
+put g_cls 15 ucl c_pool
+put g_cls 16 ucl c_menu
+put g_cls 17 ucl c_mitem
+put g_cls 18 ucl c_view
+put g_cls 19 ucl c_num
+put g_cls 20 ucl c_pi
+put g_cls 21 ucl c_fm
+put g_cls 22 ucl c_cur
+for i ulong 23
+if eq get g_cls i ulong 0
+ret false
+end
+end
+sha256_init_k
+parse_env_port
+ret true
+end
+
+fn write_out p ulong to void
+w = write int 1 g_out ulong 0 p
+end
+
+fn fail_check step ulong to int
+p = out_txt ulong 0 ck_fail
+p = out_u64 p step
+p = out_txt p s_nl
+w = write int 2 g_out ulong 0 p
+ret int step
+end
+
+fn check_route label view uchar * url view uchar * to bool
+set_url_txt url
+rc = omnet_fetch ulong 0
+if or ne rc ulong 0 ne get g_st 0 ulong 0
+ret false
+end
+render_verified_page
+update_status_bars
+ts = umsg0 get g_ui 6 usl m_tsto
+rchars = umsg0 ts usl m_length
+if eq rchars ulong 0
+ret false
+end
+p = out_txt ulong 0 label
+p = out_u64 p get g_st 0
+p = out_txt p ck_shaf
+p = out_hex p ulong 32
+p = out_txt p ck_scrf
+p = out_u64 p get g_st 3
+p = out_txt p ck_trkf
+p = out_u64 p get g_st 2
+p = out_txt p ck_lenf
+p = out_u64 p get g_st 5
+p = out_txt p ck_rndf
+p = out_u64 p rchars
+p = out_txt p s_nl
+write_out p
+ret true
+end
+
+fn run_check_mode to int
+pool = umsg0 umsg0 get g_cls 15 usl m_alloc usl m_init
+p = out_txt ulong 0 ck_hdr
+p = out_txt p ck_appkit
+write_out p
+
+note 0. Instantiate full native AppKit window + controls + delegate + styles offscreen
+if not build_window_ui ulong 2
+ret fail_check ulong 9
+end
+p = out_txt ulong 0 ck_uiok
+write_out p
+
+note 1. Local FIPS 180-4 SHA-256 self-test on "abc"
+sha256_buf s_abc len s_abc
+if or ne get g_sha 0 uchar 0xba or ne get g_sha 1 uchar 0x78 or ne get g_sha 2 uchar 0x16 ne get g_sha 31 uchar 0xad
+ret fail_check ulong 10
+end
+p = out_txt ulong 0 ck_sha
+p = out_hex p ulong 32
+p = out_txt p s_nl
+write_out p
+
+note 2. Live OMNET1 round-trip to om://home
+if not check_route ck_rt1 u_home
+ret fail_check ulong 11
+end
+
+note 3. 1-bit tamper refusal negative control on live om://home frame
+orig = get g_rx 56
+put g_rx 56 xor orig uchar 1
+trc = verify_rx_frame
+put g_rx 56 orig
+if ne trc ulong 2
+ret fail_check ulong 12
+end
+p = out_txt ulong 0 ck_tam
+write_out p
+
+note 4. Live OMNET1 round-trip to om://aienos.com
+if not check_route ck_rt2 u_aien
+ret fail_check ulong 13
+end
+
+note 5. Live OMNET1 round-trip to om://interplane.io
+if not check_route ck_rt3 u_ip
+ret fail_check ulong 14
+end
+
+note 5a. Live OMNET1 round-trip to om://wall-of-shame
+if not check_route ck_rt4 u_wall
+ret fail_check ulong 17
+end
+
+note 5b. Live ObjC -> libback clickable link callback test (om://shield)
+handled = and umsg3 get g_ui 2 usl d_link get g_ui 6 nsstr u_shld ulong 0 ulong 255
+if or ne handled ulong 1 or ne get g_st 13 ulong 1 ne get g_st 0 ulong 0
+ret fail_check ulong 15
+end
+p = out_txt ulong 0 ck_cb
+write_out p
+
+note 5c. Live SSRF airlock refusal round-trip (status=1 BLOCKED_HOST with verified SHA-256)
+set_url_txt ck_ssrf_u
+src = omnet_fetch ulong 0
+if or ne src ulong 0 ne get g_st 0 ulong 1
+ret fail_check ulong 16
+end
+p = out_txt ulong 0 ck_ssrf
+p = out_u64 p get g_st 0
+p = out_txt p ck_shaf
+p = out_hex p ulong 16
+p = out_txt p s_nl
+write_out p
+
+note 6. Measure exact binary size, Activity Monitor phys_footprint, and resident RSS
+bsz = query_bin_size
+phys = query_rss
+rss = get g_st 8
+p = out_txt ulong 0 ck_mem
+p = out_u64 p bsz
+p = out_txt p ck_phys
+p = out_u64 p phys
+p = out_txt p ck_physm
+p = out_mb1 p phys
+p = out_txt p ck_rss
+p = out_u64 p rss
+p = out_txt p ck_rssm
+p = out_mb1 p rss
+p = out_txt p s_nl
+p = out_txt p ck_done
+write_out p
+ret int 0
+end
+
+fn main to int
+if not init_rt
+ret fail_check ulong 2
+end
+if is_check_mode
+ret run_check_mode
+end
+ret launch_ui
+end
