@@ -11,12 +11,12 @@
 
 | Field | Value |
 |---|---|
-| **Pinned `omega-mv` `omc` SHA-256** | `85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134` |
-| **Cross-compiler pipeline** | Spark `ng` (built from canonical `main:seed/ng/ng.units`): `@ng front-ir` → `@ng opt` → `@ng a64 macho` |
-| **Source file** | `mac/om/omega_browser.om` (`58 KB`, pure seeded OM-2) |
-| **Raw Mach-O size (pre-codesign)** | `113 KB` |
+| **Local Apple Silicon `omc` SHA-256 (`--local`)** | `68a590c37dfb1ec37a183f0032e02db1570db299266f574f65556edfc70feb9c` (built native Apple Silicon `ng` from `~/workspace/omega-mv/seed/ng/ng.units`) |
+| **Pinned Spark `omega-mv` `omc` SHA-256 (`--spark`)** | `85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134` |
+| **Cross-compiler pipeline** | `ng` (`@ng front-ir` → `@ng opt` → `@ng a64 macho`) via `sh mac/scripts/build.sh --local` (or `--spark`) |
+| **Source file** | `mac/om/omega_browser.om` (`60 KB`, pure seeded OM-2, sha256 `1aee3b8042ea646f231f6adc889c1e710464125c8afaf8ed3c955373d0b672f9`) |
 | **Signed executable (`bin/omega-browser`)** | `133,264 B` (`130.1 KB`), `Mach-O 64-bit executable arm64`, `codesign --force --sign -` |
-| **Signed binary SHA-256** | `c48b29378fe0389225f2665ed229d24681ffbb0be76e5cbe4669cc288fb36501` |
+| **Signed binary SHA-256** | `e3d95f66ede959b299350a05e6dc5a6bbc86a76dc867afeb1b97fa16aacd7973` |
 
 ---
 
@@ -66,3 +66,11 @@ OMEGA_BROWSER_CHECK=PASS
 5. **1-Bit Tamper Refusal (Negative Control):** Flipped 1 bit in live `g_rx[56]` and confirmed `verify_rx_frame` fails closed with code `2` (refuses to render untrusted payload).
 6. **Live Objective-C → `libback` Link-Click Dispatch:** Sent `textView:clickedOnLink:atIndex:` through `objc_msgSend` with `"om://shield"`, triggering `libback` (`k = 10`), fetching & SHA-256 verifying `om://shield`, rendering it, and returning `YES` (`1`).
 7. **Live SSRF Airlock Refusal:** Requested `http://169.254.169.254/latest/meta-data` and confirmed `status=1 BLOCKED_HOST` with verified SHA-256 explanatory receipt.
+8. **P0 Red-Team Adversarial Hardening Battery (`BIN_REDTEAM_REGRESSION=PASS`, 6/6 vectors):**
+   - **Trap-4 #1 (`>4096` lines):** 5,000-line body capped cleanly at 4,095 lines with fail-closed truncation notice (`rc=0`, zero Trap 4).
+   - **Trap-4 #2 (`>2048`-byte `@link`):** 3,000-byte `@link` label/URL clamped cleanly before `bound 2048` (`rc=0`, zero Trap 4).
+   - **Trap-4 #3 (`>4096`-chunk trickle recv):** 4,100-chunk 1-byte TCP trickle bails fail-closed before chunk 4,096 (`rc=11`, NOT `exit 104`).
+   - **Invalid UTF-8 `@link`:** `if eq ns_url ulong 0` + ASCII `0x21..0x7E` gate prevents `NSInvalidArgumentException` (`[d setObject:nil forKey:@"NSLink"]`).
+   - **Untrusted Link Scheme Restriction:** Non-native pages (`RSP_NATIVE_OM == 0`) strictly allow `https://` links only (`om://` permitted ONLY when `RSP_NATIVE_OM` flag bit 0 is set; `file://` and `javascript:` always stripped to plain text).
+   - **Exact Frame Length (`eq rlen need`):** Valid `OMN1` frame with trailing smuggled bytes refused fail-closed (`rc=11`).
+   - **Hardened live check on `127.0.0.1:18770`:** `OMEGA_BROWSER_CHECK=PASS` (`binary_bytes=133264`, `phys_footprint_bytes=11715520` / `11.1 MB`, `resident_rss_bytes=47136768` / `44.9 MB`).

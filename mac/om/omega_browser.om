@@ -305,6 +305,7 @@ text s_qpre "▎ "
 text s_cpre "  "
 text s_tam_title "INTEGRITY REFUSAL — SHA-256 MISMATCH\n"
 text s_tam_body "omega-browser refused to render this OMNET1 frame because the computed FIPS 180-4 SHA-256 digest did not match the 32-byte header digest. Zero untrusted bytes were rendered.\n"
+text s_ltrunc "\n[... document truncated at 4095 lines by fail-closed render cap ...]\n"
 text s_off_title "OMEGA-WEBGATE AIRLOCK NOT REACHABLE\n"
 text s_off_body "Could not connect to local OMNET1 binary gateway on 127.0.0.1:18770. Start omega-webgate and click Reload (Cmd+R).\n\nomega-browser contains ZERO HTTP client, ZERO HTML parser, ZERO JavaScript VM, and ZERO cookies — all network access passes exclusively through verified binary OMNET1 frames.\n"
 
@@ -1025,7 +1026,7 @@ put g_st 13 ulong 0
 ret ulong 1
 end
 need = add ulong 56 add tl bl
-if lt rlen need
+if ne rlen need
 put g_st 13 ulong 0
 ret ulong 1
 end
@@ -1116,7 +1117,12 @@ put g_st 0 ulong 99
 ret ulong 3
 end
 sent = ulong 0
+schunks = ulong 0
 while lt sent tlen bound 64
+if ge schunks ulong 63
+break
+end
+schunks = add schunks ulong 1
 p64 ulong 0 ulong fd
 p64 ulong 8 ulong libptr g_tx sent sub tlen sent
 p64 ulong 16 sub tlen sent
@@ -1134,7 +1140,14 @@ put g_st 0 ulong 99
 ret ulong 3
 end
 got = ulong 0
+chunks = ulong 0
+too_many = false
 while lt got ulong 67000 bound 4096
+if ge chunks ulong 4095
+too_many = true
+break
+end
+chunks = add chunks ulong 1
 want = sub ulong 67000 got
 if gt want ulong 4096
 want = ulong 4096
@@ -1160,6 +1173,12 @@ end
 end
 p64 ulong 0 ulong fd
 cl2 = libcall get g_fn 11 g_rg 0 128
+if too_many
+put g_st 6 ulong 0
+put g_st 13 ulong 0
+put g_st 0 ulong 99
+ret ulong 1
+end
 put g_st 6 got
 ret verify_rx_frame
 end
@@ -1302,11 +1321,48 @@ put g_line tot uchar 0
 ret tot
 end
 
+fn link_starts_with ulen ulong pat view uchar * to bool
+plen = len pat
+if lt ulen plen
+ret false
+end
+for i ulong plen bound 16
+if ne get g_link i get pat i
+ret false
+end
+end
+ret true
+end
+
+fn link_scheme_allowed ulen ulong to bool
+if eq ulen ulong 0
+ret false
+end
+for i ulong ulen bound 1024
+c = get g_link i
+if or lt c uchar 33 gt c uchar 126
+ret false
+end
+end
+if link_starts_with ulen u_https
+ret true
+end
+if ne and get g_st 1 ulong 1 ulong 0
+if link_starts_with ulen u_pref
+ret true
+end
+end
+ret false
+end
+
 fn render_link_line doc ulong start ulong n ulong to void
 sep = ulong 0
 found = false
 if gt n ulong 3
 lim = sub n ulong 2
+if gt lim ulong 2047
+lim = ulong 2047
+end
 for i ulong lim bound 2048
 if eq get g_rx add start i uchar 32
 if eq get g_rx add add start i ulong 1 uchar 124
@@ -1333,12 +1389,25 @@ for i ulong ulen bound 1024
 put g_link i get g_rx add add start add sep ulong 3 i
 end
 put g_link ulen uchar 0
+if not link_scheme_allowed ulen
+ln = copy_rx_to_line start n true
+doc_append_line doc ln get g_ui 18
+ret
+end
 ns_url = nsstr_link
+if eq ns_url ulong 0
+ln = copy_rx_to_line start n true
+doc_append_line doc ln get g_ui 18
+ret
+end
 d = autorel_obj umsg0 get g_ui 21 usl m_mcopy
 x = umsg2 d usl m_setok ns_url get g_ui 11
 pl = len s_arr
 for i ulong pl bound 8
 put g_line i get s_arr i
+end
+if gt llen ulong 2047
+llen = ulong 2047
 end
 if gt add pl llen ulong 4090
 llen = sub ulong 4090 pl
@@ -1453,9 +1522,15 @@ render_doc_header doc
 bstart = add ulong 56 get g_st 4
 blen = get g_st 5
 pos = ulong 0
+lines = ulong 0
 while lt pos blen bound 4096
+if ge lines ulong 4095
+doc_append_txt doc s_ltrunc get g_ui 24
+break
+end
+lines = add lines ulong 1
 ls = pos
-while lt pos blen bound 65536
+while lt pos blen bound 65537
 if eq get g_rx add bstart pos uchar 10
 break
 end
