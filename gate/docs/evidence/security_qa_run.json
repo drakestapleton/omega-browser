@@ -6,7 +6,7 @@
       "sha256": "f7843fe0de66cebc65b03de5469335f67583de732c3738323752276141319007",
       "title": "Seeded Omega Network - Sovereign Start",
       "body_len": 936,
-      "latency_ms": 30.39
+      "latency_ms": 24.95
     },
     "om://harmonia": {
       "status": 0,
@@ -14,7 +14,7 @@
       "sha256": "69a421019bb50f806c6c3d16202c8e92727aa840e900123e2db4c11f53f6aa75",
       "title": "Harmonia-DSL / Phi-Pi-E Bridge (Pure Seeded OM-2)",
       "body_len": 796,
-      "latency_ms": 12.43
+      "latency_ms": 6.01
     },
     "om://shield": {
       "status": 0,
@@ -22,7 +22,7 @@
       "sha256": "c625088031906f3033cf1d5a51507287543b079ac76764b66325fd2245fd675c",
       "title": "Omega Airlock Shield - Live Security Telemetry",
       "body_len": 941,
-      "latency_ms": 12.37
+      "latency_ms": 5.51
     },
     "om://spark": {
       "status": 0,
@@ -30,7 +30,7 @@
       "sha256": "e6664fc3733fe8408eea19cb563637e0de7883cd87811573e5e9d32c0737d6b8",
       "title": "DGX Spark Airlock Node (om://spark)",
       "body_len": 723,
-      "latency_ms": 12.13
+      "latency_ms": 6.63
     },
     "om://wall-of-shame": {
       "status": 0,
@@ -38,31 +38,31 @@
       "sha256": "3fcebd09870dcf2e6d6b9249ef2f1cc43de6762b56068d21d1f6244a0465bf30",
       "title": "Wall of Shame - Public Defense Challenge & Zero-Tracking Proof",
       "body_len": 1757,
-      "latency_ms": 12.05
+      "latency_ms": 7.06
     }
   },
   "live_tls13": {
     "om://aienos.com": {
       "status": 0,
       "flags": 4,
-      "sha256": "db7935a55bdbe41e01a632285bed4103bbbf9b5d4567e6c0f97adb30b5d51323",
+      "sha256": "53285ea0c7721e659d9af3417d36ca4436bf1c4fa4871024497c4c3ddf378070",
       "title": "Sovereign Intelligence\u2122",
       "scripts_stripped": 6,
       "trackers_blocked": 0,
       "title_len": 25,
-      "body_len": 35339,
-      "latency_ms": 56.41
+      "body_len": 35045,
+      "latency_ms": 899.23
     },
     "https://www.aienos.com/": {
       "status": 0,
       "flags": 4,
-      "sha256": "db7935a55bdbe41e01a632285bed4103bbbf9b5d4567e6c0f97adb30b5d51323",
+      "sha256": "53285ea0c7721e659d9af3417d36ca4436bf1c4fa4871024497c4c3ddf378070",
       "title": "Sovereign Intelligence\u2122",
       "scripts_stripped": 6,
       "trackers_blocked": 0,
       "title_len": 25,
-      "body_len": 35339,
-      "latency_ms": 30.08
+      "body_len": 35045,
+      "latency_ms": 29.23
     },
     "om://interplane.io": {
       "status": 0,
@@ -73,7 +73,7 @@
       "trackers_blocked": 0,
       "title_len": 69,
       "body_len": 25652,
-      "latency_ms": 32.53
+      "latency_ms": 53.78
     },
     "https://interplane.io/": {
       "status": 0,
@@ -84,10 +84,10 @@
       "trackers_blocked": 0,
       "title_len": 69,
       "body_len": 25652,
-      "latency_ms": 31.22
+      "latency_ms": 27.44
     },
-    "memo_cache_hit_aienos_ms": 10.88,
-    "memo_bypass_interplane_ms": 50.01
+    "memo_cache_hit_aienos_ms": 11.88,
+    "memo_bypass_interplane_ms": 29.74
   },
   "ssrf_battery": [
     {
@@ -272,7 +272,7 @@
       "body_len": 10,
       "sha256": "73c9215ac6389433490d6211d11252e25e025b6f929e3d4f651b18dc401af238",
       "mac_spark_parity": true,
-      "mac_ms": 9.68
+      "mac_ms": 5.98
     },
     {
       "name": "CWE-158 NUL-Byte Smuggling (<scr\\0ipt> & java\\0script:)",
@@ -282,7 +282,7 @@
       "body_len": 13,
       "sha256": "66eaaa62926233abdb218e951e54b8f90cdcda9bf42babbb00f0b60c349318da",
       "mac_spark_parity": true,
-      "mac_ms": 5.36
+      "mac_ms": 2.47
     },
     {
       "name": "CWE-79 SVG/XSS + onerror + iframe + 1x1 Pixel",
@@ -292,7 +292,7 @@
       "body_len": 9,
       "sha256": "75b558af4ee0f44b62d2dbd700251aa302fa03b3d549a7625675f799e9d720f1",
       "mac_spark_parity": true,
-      "mac_ms": 6.01
+      "mac_ms": 2.62
     },
     {
       "name": "CWE-1333 4096-byte ReDoS Payload ('a'*4096 + '!')",
@@ -302,7 +302,7 @@
       "body_len": 10,
       "sha256": "5f40581a920f3ec3d2b2d10e60e7522d27b468ec700bec4596d535c96642f107",
       "mac_spark_parity": true,
-      "mac_ms": 5.02
+      "mac_ms": 2.58
     },
     {
       "name": "CWE-1333 64KB Adversarial Unclosed-Tag Storm",
@@ -312,7 +312,7 @@
       "body_len": 14,
       "sha256": "3692def68e1d0b11f1b6ac33ab927342143a339a47aa1145bc1ea5a9004dcde0",
       "mac_spark_parity": true,
-      "mac_ms": 6.0
+      "mac_ms": 3.91
     }
   ],
   "tamper_controls": {
@@ -321,24 +321,24 @@
     "recomputed_tampered_sha256": "415345119095928aaf13a9f3506f471ea5757d3f59468ea17e556490b4664b5c"
   },
   "measurements": {
-    "mac_binary_bytes": 133232,
-    "mac_binary_kb": 130.1,
-    "mac_peak_rss_bytes": 1523712,
-    "mac_peak_rss_mib": 1.45,
-    "spark_binary_bytes": 510448,
-    "spark_binary_kb": 498.5,
+    "mac_binary_bytes": 149648,
+    "mac_binary_kb": 146.1,
+    "mac_peak_rss_bytes": 1540096,
+    "mac_peak_rss_mib": 1.47,
+    "spark_binary_bytes": 515312,
+    "spark_binary_kb": 503.2,
     "spark_daemon_mem": {
-      "VmSize": "10036 kB",
-      "VmHWM": "1180 kB",
-      "VmRSS": "1180 kB"
+      "VmSize": "10040 kB",
+      "VmHWM": "1188 kB",
+      "VmRSS": "1188 kB"
     },
     "spark_log_bytes_total": 87,
     "guest_telemetry_bytes_written": 0,
     "wildcard_bind_refusal_rc": 12
   },
   "wall_of_shame_post_attack": {
-    "sha256": "0d3bf906941aabc5fda9ccd51c128da00efa264e9ed9571ad20df7f971532a1f",
-    "body_len": 3079,
+    "sha256": "758050536a71176bb2777789832e617f5bcf34e7d9948b4662b933f667a667bd",
+    "body_len": 3063,
     "guest_telemetry_zero": true,
     "probes_chained": 31
   }

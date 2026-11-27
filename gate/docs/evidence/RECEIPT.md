@@ -12,7 +12,7 @@
 | Target | Compiler | Compiler SHA-256 | Output Artifact | Binary Size | Artifact SHA-256 |
 |---|---|---|---|---:|---|
 | **Apple Silicon macOS (ARM64 Mach-O)** | `~/.local/bin/omc` (`target a64macos` + `om2`) | `68a590c37dfb1ec37a183f0032e02db1570db299266f574f65556edfc70feb9c` | `gate/bin/omega-webgate-mac` (ad-hoc codesigned, P0-hardened) | `149,648 B` (`146.1 KB`) | `b22b42af4727061c00efb516ab3e419e22f2be79043c1f9b3b4e61d1d49e91a8` |
-| **DGX Spark Linux (AArch64 Static ELF)** *(live pre-P0 daemon; P0 source staged in `gate/om/{tls_fetch,distill,routes,main_spark}.om` pending Spark SSH all-clear)* | `git -C ~/git/omega-mv.git show main:seed/out/omc` (`om2` + `om/tls/build.sh`) | `85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134` | `spark:~/omega-webgate/omega-webgate` | `510,448 B` (`498.5 KB`) | `bfcd3cfdbb9af66b67bca1dd2eb8927bb8cd257d5c1eb4eb22cd4c07876353ea` |
+| **DGX Spark Linux (AArch64 Static ELF)** | `git -C ~/git/omega-mv.git show main:seed/out/omc` (`om2` + `om/tls/build.sh`) | `85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134` | `spark:~/omega-webgate/omega-webgate` (P0-hardened live daemon) | `515,312 B` (`503.2 KB`) | `cfa35a0c6d4c7102e373c0657705a11a5ae799b051e94e7140a2c77945cae818` |
 
 > **Platform Syscall Observation:** Empirically tested `target a64macos` with `socknew 2 1 0` on `~/.local/bin/omc`: refused cleanly with `omc: line 4: error 25` (exit `25`), because `target a64macos` exposes file/stdio/clock/argv/env Darwin syscalls only (no Linux `socknew`/`waitio`/`random` needed by `om/tls/`). Accordingly, `omega-webgate` runs its pure seeded-OM-2 `om/tls/` TLS 1.3 daemon natively on DGX Spark `127.0.0.1:18770` and exposes `127.0.0.1:18770` cleanly on MacBook via `gate/scripts/start-webgate.sh` (loopback SSH tunnel), while `gate/bin/omega-webgate-mac` runs the exact shared OM-2 core natively on Apple Silicon for bit-exact cross-platform parity.
 
@@ -22,8 +22,8 @@
 
 | Process | Binary Size | Peak Resident Memory (`RSS` / `VmHWM`) | Ratio vs Chrome (`~10 GB`) |
 |---|---:|---:|---:|
-| **`omega-webgate` (Spark live daemon, full TLS 1.3 + 16-slot OMEGA-MEMO + Wall-of-Shame chain)** | **`498.5 KB`** | **`1.15 MiB` (`1,180 kB` `VmHWM`/`VmRSS`, `10,036 kB` `VmSize`)** | **`~8,886×` smaller RAM** |
-| **`omega-webgate-mac` (Apple Silicon native Mach-O, P0-hardened)** | **`146.1 KB`** | **`1.48 MiB` (`1,556,480 B` via `/usr/bin/time -l`)** | **`~6,900×` smaller RAM** |
+| **`omega-webgate` (Spark live daemon, P0-hardened TLS 1.3 + 16-slot OMEGA-MEMO + Wall-of-Shame chain)** | **`503.2 KB`** | **`1.16 MiB` (`1,188 kB` `VmHWM`/`VmRSS`, `10,040 kB` `VmSize`)** | **`~8,826×` smaller RAM** |
+| **`omega-webgate-mac` (Apple Silicon native Mach-O, P0-hardened)** | **`146.1 KB`** | **`1.47 MiB` (`1,540,096 B` via `/usr/bin/time -l`)** | **`~6,970×` smaller RAM** |
 | Reference: Chromium / Chrome multi-tab footprint | `~500 MB` | `~10,240 MiB` (`10 GB`) | `1×` |
 
 - **Guest telemetry bytes written to disk across 40+ live requests:** `0` bytes (`/tmp/omega-webgate.log` remained `87` bytes — the single startup `LISTEN` banner only).
@@ -59,11 +59,14 @@ Every frame below was fetched over live TCP `127.0.0.1:18770` and independently 
 | `om://spark` | `0` | `0x0001` (`NATIVE_OM`) | `DGX Spark Airlock Node (om://spark)` | `0` | `0` | `723 B` | `12.13 ms` | `e6664fc3733fe8408eea19cb563637e0de7883cd87811573e5e9d32c0737d6b8` |
 | `om://wall-of-shame` *(clean baseline)* | `0` | `0x0001` (`NATIVE_OM`) | `Wall of Shame - Public Defense Challenge & Zero-Tracking Proof` | `0` | `0` | `1,757 B` | `12.05 ms` | `3fcebd09870dcf2e6d6b9249ef2f1cc43de6762b56068d21d1f6244a0465bf30` |
 | `om://wall-of-shame` *(post-31-probes)* | `0` | `0x0001` (`NATIVE_OM`) | `Wall of Shame - Public Defense Challenge & Zero-Tracking Proof` | `0` | `0` | `3,079 B` | `—` | `0d3bf906941aabc5fda9ccd51c128da00efa264e9ed9571ad20df7f971532a1f` |
-| `om://aienos.com` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Sovereign Intelligence™` | `6` | `0` | `35,339 B` | `56.41 ms` | `db7935a55bdbe41e01a632285bed4103bbbf9b5d4567e6c0f97adb30b5d51323` |
-| `https://www.aienos.com/` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Sovereign Intelligence™` | `6` | `0` | `35,339 B` | `30.08 ms` | `db7935a55bdbe41e01a632285bed4103bbbf9b5d4567e6c0f97adb30b5d51323` |
-| `om://aienos.com` *(2nd req)* | `0` | `0x0006` (`TLS13 \| CACHE_HIT`) | `Sovereign Intelligence™` | `6` | `0` | `35,339 B` | **`10.88 ms`** | `db7935a55bdbe41e01a632285bed4103bbbf9b5d4567e6c0f97adb30b5d51323` |
-| `om://interplane.io` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Interplane: run AI models on your own hardware, straight to the metal` | `1` | `0` | `25,652 B` | `32.53 ms` | `b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f` |
-| `https://interplane.io/` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Interplane: run AI models on your own hardware, straight to the metal` | `1` | `0` | `25,652 B` | `31.22 ms` | `b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f` |
-| `om://interplane.io` *(REQ_NO_CACHE)* | `0` | `0x0004` (`TLS13_VERIFIED`) | `Interplane: run AI models on your own hardware, straight to the metal` | `1` | `0` | `25,652 B` | `50.01 ms` | `b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f` |
+| `om://aienos.com` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Sovereign Intelligence™` | `6` | `0` | `35,045 B` | `899.23 ms` | `53285ea0c7721e659d9af3417d36ca4436bf1c4fa4871024497c4c3ddf378070` |
+| `https://www.aienos.com/` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Sovereign Intelligence™` | `6` | `0` | `35,045 B` | `29.23 ms` | `53285ea0c7721e659d9af3417d36ca4436bf1c4fa4871024497c4c3ddf378070` |
+| `om://aienos.com` *(2nd req)* | `0` | `0x0006` (`TLS13 \| CACHE_HIT`) | `Sovereign Intelligence™` | `6` | `0` | `35,045 B` | **`11.88 ms`** | `53285ea0c7721e659d9af3417d36ca4436bf1c4fa4871024497c4c3ddf378070` |
+| `om://interplane.io` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Interplane: run AI models on your own hardware, straight to the metal` | `1` | `0` | `25,652 B` | `53.78 ms` | `b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f` |
+| `https://interplane.io/` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Interplane: run AI models on your own hardware, straight to the metal` | `1` | `0` | `25,652 B` | `27.44 ms` | `b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f` |
+| `om://interplane.io` *(REQ_NO_CACHE)* | `0` | `0x0004` (`TLS13_VERIFIED`) | `Interplane: run AI models on your own hardware, straight to the metal` | `1` | `0` | `25,652 B` | `29.74 ms` | `b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f` |
+
+### End-to-End Native Browser Integration (`OMEGA_BROWSER_CHECK=1`)
+`OMEGA_BROWSER_CHECK=1 ~/workspace/omega-browser/bin/omega-browser` against the live P0-hardened Spark `omega-webgate` (`127.0.0.1:18770`): **`OMEGA_BROWSER_CHECK=PASS`** (`om://home`, `om://aienos.com` `35,045 B`, `om://interplane.io` `25,652 B`, `om://wall-of-shame` `3,063 B`, 1-bit tamper `FAIL-CLOSED`, ObjC `libback` click `om://shield`, SSRF `169.254.169.254` `status=1`, browser `phys_footprint=10.2 MB`).
 
 Full adversarial CWE/CVE verification vectors are documented in `gate/docs/evidence/SECURITY-QA-RECEIPT.md`, raw JSON output in `gate/docs/evidence/security_qa_run.json`, and checksums in `gate/docs/evidence/SHA256SUMS.txt`.

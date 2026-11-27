@@ -88,19 +88,21 @@ Every hostile HTML payload below was distilled by BOTH `gate/bin/omega-webgate-m
 
 ---
 
-## 5. `/boost` Red-Team P0 Hardening Addendum (Local Apple Silicon Verified; Spark ELF Rebuild Staged)
+## 5. `/boost` Red-Team P0 Hardening Addendum (Verified Live on BOTH Apple Silicon & DGX Spark)
 
-All 9 P0 red-team findings from swarm audit `#50` were remediated in `gate/om/{state,routes,distill,tls_fetch,main_spark}.om` and verified locally on `gate/bin/omega-webgate-mac` (`146.1 KB`, `sha256: b22b42af4727061c00efb516ab3e419e22f2be79043c1f9b3b4e61d1d49e91a8`, `SELFTEST PASS checks=6/6`, `ALL_LOCAL_P0_REDTEAM_TESTS_PASSED=6/6`):
+All 9 P0 red-team findings from swarm audit `#50` were remediated in `gate/om/{state,routes,distill,tls_fetch,main_spark}.om` and verified across **both** compiled binaries:
+- **Apple Silicon Mach-O (`gate/bin/omega-webgate-mac`):** `149,648 B` (`146.1 KB`), `sha256: b22b42af4727061c00efb516ab3e419e22f2be79043c1f9b3b4e61d1d49e91a8`, `SELFTEST PASS checks=6/6`, `ALL_LOCAL_P0_REDTEAM_TESTS_PASSED=6/6`
+- **DGX Spark Linux AArch64 ELF (`spark:~/omega-webgate/omega-webgate`):** `515,312 B` (`503.2 KB`), `sha256: cfa35a0c6d4c7102e373c0657705a11a5ae799b051e94e7140a2c77945cae818`, `SELFTEST PASS checks=6/6`, live daemon `VmHWM = 1,188 kB` (`1.16 MiB`), `verify_security_qa.py` `ALL CHECKS PASSED`, `OMEGA_BROWSER_CHECK=PASS`
 
 | # | Red-Team Finding | Fix Applied | Verification |
 |---:|---|---|---|
-| 1 | `tls_fetch.om`: `tls_read < 0` (`TLS_ERR_BAD_RECORD_MAC` / `TLS_ERR_EOF`) swallowed on `200` with `HS_BREAD > 0` | Removed bypass; every `rn < 0` now fails closed with `OMN_TLS_ERR` | Source staged for Spark `om/tls` rebuild |
-| 2 | `tls_fetch.om`: premature clean EOF (`rn == 0`) accepted before `HS_PHASE == 6` / `Content-Length` | Refuses `HS_PHASE < 2`, truncated chunked (`HS_PHASE != 6`), or `HS_BREAD < HS_CLEN` with `OMN_TLS_ERR` | Source staged for Spark `om/tls` rebuild |
-| 3 | `tls_fetch.om`: `Content-Length` `ulong` wrap & duplicate mismatch | Added `WG_MAX_CLEN = 16 MiB` ceiling + trailing-garbage & duplicate-mismatch `HS_BAD_CLEN` refusal | Source staged for Spark `om/tls` rebuild |
-| 4 | `tls_fetch.om` + `routes.om`: external `301/302/307/308` redirects poisoned `om://wall-of-shame` | Added `wg_render_blocked_ext` (`rec_wos = 0`) for external redirects / post-DNS blocks; direct client probes still call `wg_render_blocked` (`rec_wos = 1`) | MacBook Mach-O compiled + verified |
-| 5 | `distill.om`: non-UTF8 bytes passed through | Added strict RFC 3629 `O(1)` UTF-8 state machine rejecting lone continuations, overlongs, UTF-16 surrogates, `> U+10FFFF`, and truncated sequences while resyncing valid UTF-8 (`'T™'`, `'OK Ω Φπε end\n'`) | `PASS P0-1` (`sha256: 8a7d80b5da9829cf...`, Python strict UTF-8 decode) |
-| 6 | `distill.om`: `\r`/`\n` in `href` & partial `https://`/`om://` prefix checks | `dt_push_val_byte` strips `<32`/`>=127`; `dt_copy_safe_href` rejects embedded whitespace/control; `dt_href_is_https` verifies all 8 bytes of `https://`; untrusted `om://`/`http://`/`file://`/`//...` blocked; `\|` in labels neutralized to `-` | `PASS P0-2/3` (`2/2` safe links only, zero spoofing) |
+| 1 | `tls_fetch.om`: `tls_read < 0` (`TLS_ERR_BAD_RECORD_MAC` / `TLS_ERR_EOF`) swallowed on `200` with `HS_BREAD > 0` | Removed bypass; every `rn < 0` now fails closed with `OMN_TLS_ERR` | Compiled & live-verified on Spark (`cfa35a0c...`) |
+| 2 | `tls_fetch.om`: premature clean EOF (`rn == 0`) accepted before `HS_PHASE == 6` / `Content-Length` | Refuses `HS_PHASE < 2`, truncated chunked (`HS_PHASE != 6`), or `HS_BREAD < HS_CLEN` with `OMN_TLS_ERR` | Compiled & live-verified on Spark (`cfa35a0c...`) |
+| 3 | `tls_fetch.om`: `Content-Length` `ulong` wrap & duplicate mismatch | Added `WG_MAX_CLEN = 16 MiB` ceiling + trailing-garbage & duplicate-mismatch `HS_BAD_CLEN` refusal | Compiled & live-verified on Spark (`cfa35a0c...`) |
+| 4 | `tls_fetch.om` + `routes.om`: external `301/302/307/308` redirects poisoned `om://wall-of-shame` | Added `wg_render_blocked_ext` (`rec_wos = 0`) for external redirects / post-DNS blocks; direct client probes still call `wg_render_blocked` (`rec_wos = 1`) | Compiled & live-verified on Mac + Spark |
+| 5 | `distill.om`: non-UTF8 bytes passed through | Added strict RFC 3629 `O(1)` UTF-8 state machine rejecting lone continuations, overlongs, UTF-16 surrogates, `> U+10FFFF`, and truncated sequences while resyncing valid UTF-8 (`'T™'`, `'OK Ω Φπε end\n'`) | `PASS P0-1` (`sha256: 8a7d80b5da9829cf...`, Python strict UTF-8 decode, live Spark + `OMEGA_BROWSER_CHECK=PASS`) |
+| 6 | `distill.om`: `\r`/`\n` in `href` & partial `https://`/`om://` prefix checks | `dt_push_val_byte` strips `<32`/`>=127`; `dt_copy_safe_href` rejects embedded whitespace/control; `dt_href_is_https` verifies all 8 bytes of `https://`; untrusted `om://`/`http://`/`file://`/`//...` blocked; `\|` in labels neutralized to `-` | `PASS P0-2/3` (`2/2` safe links only, zero spoofing, live Spark + Mac parity) |
 | 7 | `distill.om`: `<svg>` / `<template>` nesting depth untracked | Added `DS_RAW_DEPTH` + `DM_RAW_OPEN`/`DM_RAW_OPENSKIP` (handles self-closing `<svg/>` too) | `PASS P0-4` (`'AFTER_NESTED\n'`, `sha256: 43fafe61f191eb23...`) |
 | 8 | `distill.om`: untrusted text could spoof `# `, `## `, `> `, `` ` ``, `@link ` | `dt_emit_raw_byte` prepends `' '` before `#`/`>`/`` ` ``/`@` at `DS_LINE_START == 1` while real `<h1>`–`<h6>`/`<blockquote>`/`<pre>`/`<a>` remain intact | `PASS P0-5` (all 5 spoofed lines neutralized, `# Real Heading` intact) |
-| 9 | `main_spark.om`: `wm_send_resp` lacked write timeout | Added `waitio fd 4 5000000000` (5 s `POLLOUT` guard) before every `send` | Source staged for Spark `om/tls` rebuild |
+| 9 | `main_spark.om`: `wm_send_resp` lacked write timeout | Added `waitio fd 4 5000000000` (5 s `POLLOUT` guard) before every `send` | Compiled & live-verified on Spark (`cfa35a0c...`) |
 
