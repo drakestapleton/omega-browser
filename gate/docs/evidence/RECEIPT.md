@@ -11,8 +11,8 @@
 
 | Target | Compiler | Compiler SHA-256 | Output Artifact | Binary Size | Artifact SHA-256 |
 |---|---|---|---|---:|---|
-| **Apple Silicon macOS (ARM64 Mach-O)** | `~/.local/bin/omc` (`target a64macos` + `om2`) | `68a590c37dfb1ec37a183f0032e02db1570db299266f574f65556edfc70feb9c` | `gate/bin/omega-webgate-mac` (ad-hoc codesigned) | `133,232 B` (`130.1 KB`) | `5cc9cb37ace55e8404f9df7f39fa986d0773a57fca19713dd3c8e0aaa902fe5c` |
-| **DGX Spark Linux (AArch64 Static ELF)** | `git -C ~/git/omega-mv.git show main:seed/out/omc` (`om2` + `om/tls/build.sh`) | `85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134` | `spark:~/omega-webgate/omega-webgate` | `510,448 B` (`498.5 KB`) | `bfcd3cfdbb9af66b67bca1dd2eb8927bb8cd257d5c1eb4eb22cd4c07876353ea` |
+| **Apple Silicon macOS (ARM64 Mach-O)** | `~/.local/bin/omc` (`target a64macos` + `om2`) | `68a590c37dfb1ec37a183f0032e02db1570db299266f574f65556edfc70feb9c` | `gate/bin/omega-webgate-mac` (ad-hoc codesigned, P0-hardened) | `149,648 B` (`146.1 KB`) | `b22b42af4727061c00efb516ab3e419e22f2be79043c1f9b3b4e61d1d49e91a8` |
+| **DGX Spark Linux (AArch64 Static ELF)** *(live pre-P0 daemon; P0 source staged in `gate/om/{tls_fetch,distill,routes,main_spark}.om` pending Spark SSH all-clear)* | `git -C ~/git/omega-mv.git show main:seed/out/omc` (`om2` + `om/tls/build.sh`) | `85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134` | `spark:~/omega-webgate/omega-webgate` | `510,448 B` (`498.5 KB`) | `bfcd3cfdbb9af66b67bca1dd2eb8927bb8cd257d5c1eb4eb22cd4c07876353ea` |
 
 > **Platform Syscall Observation:** Empirically tested `target a64macos` with `socknew 2 1 0` on `~/.local/bin/omc`: refused cleanly with `omc: line 4: error 25` (exit `25`), because `target a64macos` exposes file/stdio/clock/argv/env Darwin syscalls only (no Linux `socknew`/`waitio`/`random` needed by `om/tls/`). Accordingly, `omega-webgate` runs its pure seeded-OM-2 `om/tls/` TLS 1.3 daemon natively on DGX Spark `127.0.0.1:18770` and exposes `127.0.0.1:18770` cleanly on MacBook via `gate/scripts/start-webgate.sh` (loopback SSH tunnel), while `gate/bin/omega-webgate-mac` runs the exact shared OM-2 core natively on Apple Silicon for bit-exact cross-platform parity.
 
@@ -23,7 +23,7 @@
 | Process | Binary Size | Peak Resident Memory (`RSS` / `VmHWM`) | Ratio vs Chrome (`~10 GB`) |
 |---|---:|---:|---:|
 | **`omega-webgate` (Spark live daemon, full TLS 1.3 + 16-slot OMEGA-MEMO + Wall-of-Shame chain)** | **`498.5 KB`** | **`1.15 MiB` (`1,180 kB` `VmHWM`/`VmRSS`, `10,036 kB` `VmSize`)** | **`~8,886×` smaller RAM** |
-| **`omega-webgate-mac` (Apple Silicon native Mach-O)** | **`130.1 KB`** | **`1.45 MiB` (`1,523,712 B` via `/usr/bin/time -l`)** | **`~7,062×` smaller RAM** |
+| **`omega-webgate-mac` (Apple Silicon native Mach-O, P0-hardened)** | **`146.1 KB`** | **`1.48 MiB` (`1,556,480 B` via `/usr/bin/time -l`)** | **`~6,900×` smaller RAM** |
 | Reference: Chromium / Chrome multi-tab footprint | `~500 MB` | `~10,240 MiB` (`10 GB`) | `1×` |
 
 - **Guest telemetry bytes written to disk across 40+ live requests:** `0` bytes (`/tmp/omega-webgate.log` remained `87` bytes — the single startup `LISTEN` banner only).

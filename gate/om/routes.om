@@ -398,7 +398,7 @@ wg_stat_inc ST_NATIVE 1
 wg_build_resp OMN_OK RSP_NATIVE_OM
 end
 
-fn wg_render_blocked to void
+fn wg_render_blocked_core rec_wos ulong to void
 wg_reset_doc
 wg_title_puts wr_t_blk
 wg_body_puts wr_b_blk1
@@ -412,9 +412,19 @@ for i ulong ul bound 260
 wg_body_push get wg_url i
 end
 wg_body_puts wr_b_blk4
+if eq rec_wos 1
 wg_wos_record OMN_BLOCKED_HOST 1
+end
 wg_stat_inc ST_SSRF_BLK 1
 wg_build_resp OMN_BLOCKED_HOST 0
+end
+
+fn wg_render_blocked to void
+wg_render_blocked_core 1
+end
+
+fn wg_render_blocked_ext to void
+wg_render_blocked_core 0
 end
 
 fn wg_render_tls_err tcode ulong tdet ulong hst ulong to void

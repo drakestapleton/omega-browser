@@ -16,8 +16,10 @@ const HS_CHVAL ulong 8
 const HS_LOCL ulong 9
 const HS_SKIP_LF ulong 10
 const HS_CH_DIG ulong 11
+const HS_BAD_CLEN ulong 12
 
 const WG_MAX_RAW ulong 1048576
+const WG_MAX_CLEN ulong 16777216
 
 global wg_h_st ulong 16
 global wg_h_line uchar 1032
@@ -134,18 +136,42 @@ i = add i 1
 end
 v = ulong 0
 any = false
+ovf = false
 while lt i ll bound 1032
 if not wg_is_digit get wg_h_line i
 break
 end
+if gt v WG_MAX_CLEN
+ovf = true
+break
+end
 v = add mul v 10 ulong sub get wg_h_line i 48
+if gt v WG_MAX_CLEN
+ovf = true
+break
+end
 any = true
 i = add i 1
 end
-if any
+while lt i ll bound 1032
+if not wg_is_ws get wg_h_line i
+ovf = true
+break
+end
+i = add i 1
+end
+if or ovf not any
+put wg_h_st HS_BAD_CLEN 1
+ret
+end
+if eq get wg_h_st HS_HAS_CLEN 1
+if ne v get wg_h_st HS_CLEN
+put wg_h_st HS_BAD_CLEN 1
+ret
+end
+end
 put wg_h_st HS_HAS_CLEN 1
 put wg_h_st HS_CLEN v
-end
 ret
 end
 if wh_line_starts wh_loc
@@ -339,15 +365,16 @@ if eq rn 0
 break
 end
 if lt rn 0
-if and eq get wg_h_st HS_STATUS 200 gt get wg_h_st HS_BREAD 0
-break
-end
+note Fail closed on EVERY TLS error (TLS_ERR_BAD_RECORD_MAC, TLS_ERR_EOF without close_notify, etc.)
 put wg_u64 U_TLS_CODE ulong neg rn
 put wg_u64 U_TLS_DET tls_detail c
 ret OMN_TLS_ERR
 end
 for i ulong ulong rn bound 16384
 wh_feed_byte get rb i
+if eq get wg_h_st HS_BAD_CLEN 1
+ret OMN_TLS_ERR
+end
 if and ge get wg_h_st HS_PHASE 2 ge get wg_h_st HS_STATUS 300
 if lt get wg_h_st HS_STATUS 400
 break
@@ -360,6 +387,24 @@ if and ge get wg_h_st HS_PHASE 2 ge get wg_h_st HS_STATUS 300
 if lt get wg_h_st HS_STATUS 400
 break
 end
+end
+end
+if eq get wg_h_st HS_BAD_CLEN 1
+ret OMN_TLS_ERR
+end
+note Refuse premature clean EOF (headers incomplete, truncated chunked stream, or truncated Content-Length)
+if lt get wg_h_st HS_PHASE 2
+ret OMN_TLS_ERR
+end
+if wg_http_is_redir get wg_h_st HS_STATUS
+ret OMN_OK
+end
+if lt raw WG_MAX_RAW
+if and eq get wg_h_st HS_CHUNKED 1 ne get wg_h_st HS_PHASE 6
+ret OMN_TLS_ERR
+end
+if and eq get wg_h_st HS_HAS_CLEN 1 lt get wg_h_st HS_BREAD get wg_h_st HS_CLEN
+ret OMN_TLS_ERR
 end
 end
 ret OMN_OK
@@ -518,13 +563,14 @@ wg_memo_store
 ret
 end
 if eq rc OMN_BLOCKED_HOST
-wg_render_blocked
+note Post-DNS or redirect SSRF block from external host: refuse fail-closed WITHOUT poisoning Wall of Shame
+wg_render_blocked_ext
 ret
 end
 if eq rc 10
 rt = wg_apply_redirect
 if or eq rt RT_BLOCKED_HOST eq rt RT_BLOCKED_HTTP
-wg_render_blocked
+wg_render_blocked_ext
 ret
 end
 if ne rt RT_HTTPS

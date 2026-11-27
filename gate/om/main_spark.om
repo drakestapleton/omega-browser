@@ -137,6 +137,11 @@ ret
 end
 off = ulong 0
 while lt off tot bound 4096
+note 5s POLLOUT write-readiness guard prevents slow-reading peer from wedging daemon
+w = waitio fd 4 5000000000
+if le w 0
+ret
+end
 note Linux MSG_NOSIGNAL = 16384 prevents SIGPIPE if peer closes early
 k = send fd wg_resp off sub tot off 16384
 if le k 0

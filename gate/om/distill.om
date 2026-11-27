@@ -25,6 +25,8 @@ const DM_RAW_CLOSE ulong 16
 const DM_RAW_SKIPGT ulong 17
 const DM_ENT ulong 18
 const DM_DECL_SKIP ulong 19
+const DM_RAW_OPEN ulong 20
+const DM_RAW_OPENSKIP ulong 21
 
 text dt_t_script "script"
 text dt_t_style "style"
@@ -93,6 +95,10 @@ text dt_u_dhtml "data:text/html"
 text dt_u_https "https://"
 text dt_u_http "http://"
 text dt_u_om "om://"
+text dt_u_file "file://"
+text dt_u_data "data:"
+text dt_u_gopher "gopher:"
+text dt_u_ftp "ftp://"
 
 text dt_trk_ga "google-analytics"
 text dt_trk_gtm "googletagmanager"
@@ -114,7 +120,7 @@ text dt_pfx_link "@link "
 text dt_sep_link " | "
 
 fn dt_reset to void
-for i ulong 24
+for i ulong 32
 put wg_d_st i 0
 end
 put wg_d_st DS_LINE_START 1
@@ -262,7 +268,19 @@ put wg_d_st DS_BLANKS 2
 end
 end
 
-fn dt_emit_char b uchar to void
+fn dt_is_sem_prefix b uchar to bool
+if or eq b 35 eq b 62
+ret true
+end
+if or eq b 96 eq b 64
+ret true
+end
+ret false
+end
+
+note Emit a single already-UTF8-validated byte into title/link/pre/body, neutralizing
+note untrusted leading semantic prefixes (#, >, `, @) at start of line and '|' in link labels.
+fn dt_emit_raw_byte b uchar to void
 if eq get wg_d_st DS_IN_TITLE 1
 if wg_is_ws b
 tl = get wg_u64 U_TLEN
@@ -291,7 +309,11 @@ end
 end
 else
 if and ge b 32 ne b 127
-put wg_d_ltxt ll b
+lb = b
+if eq lb 124
+lb = uchar 45
+end
+put wg_d_ltxt ll lb
 put wg_d_st DS_LTXTL add ll 1
 end
 end
@@ -328,10 +350,126 @@ end
 if or lt b 32 eq b 127
 ret
 end
+if and eq get wg_d_st DS_LINE_START 1 dt_is_sem_prefix b
+wg_body_push 32
+end
 wg_body_push b
 put wg_d_st DS_LINE_START 0
 put wg_d_st DS_LAST_WS 0
 put wg_d_st DS_BLANKS 0
+end
+
+fn dt_u8_start b uchar to void
+v = ulong b
+if and ge v 194 le v 223
+put wg_d_u8 0 b
+put wg_d_st DS_U8_NEED 2
+put wg_d_st DS_U8_GOT 1
+put wg_d_st DS_U8_MIN2 128
+put wg_d_st DS_U8_MAX2 191
+ret
+end
+if eq v 224
+put wg_d_u8 0 b
+put wg_d_st DS_U8_NEED 3
+put wg_d_st DS_U8_GOT 1
+put wg_d_st DS_U8_MIN2 160
+put wg_d_st DS_U8_MAX2 191
+ret
+end
+if or and ge v 225 le v 236 and ge v 238 le v 239
+put wg_d_u8 0 b
+put wg_d_st DS_U8_NEED 3
+put wg_d_st DS_U8_GOT 1
+put wg_d_st DS_U8_MIN2 128
+put wg_d_st DS_U8_MAX2 191
+ret
+end
+if eq v 237
+put wg_d_u8 0 b
+put wg_d_st DS_U8_NEED 3
+put wg_d_st DS_U8_GOT 1
+put wg_d_st DS_U8_MIN2 128
+put wg_d_st DS_U8_MAX2 159
+ret
+end
+if eq v 240
+put wg_d_u8 0 b
+put wg_d_st DS_U8_NEED 4
+put wg_d_st DS_U8_GOT 1
+put wg_d_st DS_U8_MIN2 144
+put wg_d_st DS_U8_MAX2 191
+ret
+end
+if and ge v 241 le v 243
+put wg_d_u8 0 b
+put wg_d_st DS_U8_NEED 4
+put wg_d_st DS_U8_GOT 1
+put wg_d_st DS_U8_MIN2 128
+put wg_d_st DS_U8_MAX2 191
+ret
+end
+if eq v 244
+put wg_d_u8 0 b
+put wg_d_st DS_U8_NEED 4
+put wg_d_st DS_U8_GOT 1
+put wg_d_st DS_U8_MIN2 128
+put wg_d_st DS_U8_MAX2 143
+end
+end
+
+note RFC 3629 strict UTF-8 byte validator + emitter: drops invalid/overlong/surrogate bytes cleanly.
+fn dt_emit_char b uchar to void
+if lt b 128
+put wg_d_st DS_U8_NEED 0
+put wg_d_st DS_U8_GOT 0
+dt_emit_raw_byte b
+ret
+end
+need = get wg_d_st DS_U8_NEED
+if eq need 0
+dt_u8_start b
+ret
+end
+got = get wg_d_st DS_U8_GOT
+v = ulong b
+if eq got 1
+if or lt v get wg_d_st DS_U8_MIN2 gt v get wg_d_st DS_U8_MAX2
+put wg_d_st DS_U8_NEED 0
+put wg_d_st DS_U8_GOT 0
+dt_u8_start b
+ret
+end
+else
+if or lt v 128 gt v 191
+put wg_d_st DS_U8_NEED 0
+put wg_d_st DS_U8_GOT 0
+dt_u8_start b
+ret
+end
+end
+put wg_d_u8 got b
+got = add got 1
+put wg_d_st DS_U8_GOT got
+if eq got need
+put wg_d_st DS_U8_NEED 0
+put wg_d_st DS_U8_GOT 0
+for i ulong need bound 4
+dt_emit_raw_byte get wg_d_u8 i
+end
+end
+end
+
+fn dt_href_is_https hl ulong to bool
+if lt hl 8
+ret false
+end
+for i ulong 8
+if ne wg_low get wg_d_href i get dt_u_https i
+ret false
+end
+end
+ret true
 end
 
 fn dt_emit_link to void
@@ -350,9 +488,28 @@ end
 if eq ll 0
 ret
 end
-note Skip pure #anchor fragments
+note Skip pure #anchor fragments and protocol-relative // links
 if eq get wg_d_href 0 35
 ret
+end
+if ge hl 2
+if and eq get wg_d_href 0 47 eq get wg_d_href 1 47
+ret
+end
+end
+note Resolve relative paths cleanly; untrusted HTML may ONLY emit https:// links (never om://)
+is_abs = dt_href_is_https hl
+if not is_abs
+note Refuse any other scheme containing ':' before first '/'
+for i ulong hl bound 520
+ch = get wg_d_href i
+if eq ch 47
+break
+end
+if eq ch 58
+ret
+end
+end
 end
 dt_emit_nl
 wg_body_puts dt_pfx_link
@@ -360,18 +517,6 @@ for i ulong ll bound 260
 wg_body_push get wg_d_ltxt i
 end
 wg_body_puts dt_sep_link
-note Resolve relative paths cleanly against current host
-is_abs = false
-if ge hl 5
-if and eq wg_low get wg_d_href 0 111 and eq wg_low get wg_d_href 1 109 eq get wg_d_href 2 58
-is_abs = true
-end
-end
-if ge hl 8
-if and eq wg_low get wg_d_href 0 104 and eq wg_low get wg_d_href 4 115 eq get wg_d_href 5 58
-is_abs = true
-end
-end
 if is_abs
 for i ulong hl bound 1032
 wg_body_push get wg_d_href i
@@ -404,6 +549,35 @@ put wg_d_st DS_LAST_WS 1
 put wg_d_st DS_BLANKS 1
 end
 
+fn dt_copy_safe_href vl ulong to void
+s = ulong 0
+while lt s vl bound 1032
+if not wg_is_ws get wg_d_val s
+break
+end
+s = add s 1
+end
+e = vl
+while gt e s bound 1032
+if not wg_is_ws get wg_d_val sub e 1
+break
+end
+e = sub e 1
+end
+c = sub e s
+if or eq c 0 gt c 512
+ret
+end
+for i ulong c bound 512
+ch = get wg_d_val add s i
+if or le ch 32 ge ch 127
+ret
+end
+put wg_d_href i ch
+end
+put wg_d_st DS_HREFL c
+end
+
 fn dt_finish_attr to void
 al = get wg_d_st DS_ATTL
 vl = get wg_d_st DS_VALL
@@ -429,16 +603,10 @@ put wg_u64 U_TRACKERS add get wg_u64 U_TRACKERS 1
 end
 end
 if and eq get wg_d_st DS_TAG_IS_A 1 dt_att_eq dt_a_href
-if and not dt_val_starts dt_u_http gt vl 0
-c = vl
-if gt c 512
-c = ulong 512
+if or dt_val_starts dt_u_http or dt_val_starts dt_u_om or dt_val_starts dt_u_file or dt_val_starts dt_u_data or dt_val_starts dt_u_gopher dt_val_starts dt_u_ftp
+ret
 end
-for i ulong c bound 512
-put wg_d_href i get wg_d_val i
-end
-put wg_d_st DS_HREFL c
-end
+dt_copy_safe_href vl
 end
 end
 note Detect 1x1 tracking pixel dimensions on <img>
@@ -476,11 +644,13 @@ ret
 end
 if dt_tag_eq dt_t_svg
 put wg_d_st DS_RAWK 4
+put wg_d_st DS_RAW_DEPTH 1
 put wg_d_st DS_MODE DM_RAW_BODY
 ret
 end
 if dt_tag_eq dt_t_template
 put wg_d_st DS_RAWK 5
+put wg_d_st DS_RAW_DEPTH 1
 put wg_d_st DS_MODE DM_RAW_BODY
 ret
 end
@@ -728,6 +898,8 @@ dt_emit_char 32
 end
 
 fn dt_begin_tag to void
+put wg_d_st DS_U8_NEED 0
+put wg_d_st DS_U8_GOT 0
 put wg_d_st DS_TAGL 0
 put wg_d_st DS_ATTL 0
 put wg_d_st DS_VALL 0
@@ -757,6 +929,26 @@ put wg_d_st DS_TAG_IS_SCR 1
 end
 end
 
+fn dt_raw_close_hit to void
+rk = get wg_d_st DS_RAWK
+dp = get wg_d_st DS_RAW_DEPTH
+if and ge rk 4 gt dp 1
+put wg_d_st DS_RAW_DEPTH sub dp 1
+put wg_d_st DS_MODE DM_RAW_BODY
+ret
+end
+put wg_d_st DS_RAWK 0
+put wg_d_st DS_RAW_DEPTH 0
+put wg_d_st DS_MODE DM_TEXT
+end
+
+fn dt_raw_open_inc to void
+dp = get wg_d_st DS_RAW_DEPTH
+if lt dp 64
+put wg_d_st DS_RAW_DEPTH add dp 1
+end
+end
+
 fn dt_step_raw b uchar to void
 m = get wg_d_st DS_MODE
 if eq m DM_RAW_BODY
@@ -771,8 +963,65 @@ put wg_d_rawl 0 0
 put wg_d_st DS_MODE DM_RAW_CLOSE
 ret
 end
+if and ge get wg_d_st DS_RAWK 4 wg_is_alpha b
+put wg_d_rawb 0 wg_low b
+put wg_d_rawl 0 1
+put wg_d_st DS_RAW_SC 0
+put wg_d_st DS_MODE DM_RAW_OPEN
+ret
+end
 if ne b 60
 put wg_d_st DS_MODE DM_RAW_BODY
+end
+ret
+end
+if eq m DM_RAW_OPEN
+if wg_is_alpha b
+rl = get wg_d_rawl 0
+if lt rl 14
+put wg_d_rawb rl wg_low b
+put wg_d_rawl 0 add rl 1
+end
+ret
+end
+if dt_raw_end_matches
+if eq b 62
+dt_raw_open_inc
+put wg_d_st DS_MODE DM_RAW_BODY
+ret
+end
+if eq b 47
+put wg_d_st DS_RAW_SC 1
+put wg_d_st DS_MODE DM_RAW_OPENSKIP
+ret
+end
+if wg_is_ws b
+put wg_d_st DS_RAW_SC 0
+put wg_d_st DS_MODE DM_RAW_OPENSKIP
+ret
+end
+end
+if eq b 60
+put wg_d_st DS_MODE DM_RAW_LT
+else
+put wg_d_st DS_MODE DM_RAW_BODY
+end
+ret
+end
+if eq m DM_RAW_OPENSKIP
+if eq b 62
+if eq get wg_d_st DS_RAW_SC 0
+dt_raw_open_inc
+end
+put wg_d_st DS_MODE DM_RAW_BODY
+ret
+end
+if eq b 47
+put wg_d_st DS_RAW_SC 1
+else
+if not wg_is_ws b
+put wg_d_st DS_RAW_SC 0
+end
 end
 ret
 end
@@ -787,8 +1036,7 @@ ret
 end
 if dt_raw_end_matches
 if eq b 62
-put wg_d_st DS_RAWK 0
-put wg_d_st DS_MODE DM_TEXT
+dt_raw_close_hit
 ret
 end
 if wg_is_ws b
@@ -805,8 +1053,7 @@ ret
 end
 if eq m DM_RAW_SKIPGT
 if eq b 62
-put wg_d_st DS_RAWK 0
-put wg_d_st DS_MODE DM_TEXT
+dt_raw_close_hit
 end
 end
 end
@@ -869,6 +1116,18 @@ end
 end
 end
 
+fn dt_push_val_byte b uchar to void
+note Strip CR, LF, TAB, control bytes (<32), and non-ASCII (>=127) inside attribute values
+if or lt b 32 ge b 127
+ret
+end
+vl = get wg_d_st DS_VALL
+if lt vl 1020
+put wg_d_val vl b
+put wg_d_st DS_VALL add vl 1
+end
+end
+
 fn dt_step_attr b uchar to void
 m = get wg_d_st DS_MODE
 if eq m DM_TAG_WS
@@ -927,8 +1186,8 @@ dt_finish_attr
 dt_finish_tag
 ret
 end
-put wg_d_val 0 b
-put wg_d_st DS_VALL 1
+put wg_d_st DS_VALL 0
+dt_push_val_byte b
 put wg_d_st DS_MODE DM_ATT_VUQ
 ret
 end
@@ -940,11 +1199,7 @@ put wg_d_st DS_VALL 0
 put wg_d_st DS_MODE DM_TAG_WS
 ret
 end
-vl = get wg_d_st DS_VALL
-if lt vl 1020
-put wg_d_val vl b
-put wg_d_st DS_VALL add vl 1
-end
+dt_push_val_byte b
 ret
 end
 if eq m DM_ATT_VSQ
@@ -955,11 +1210,7 @@ put wg_d_st DS_VALL 0
 put wg_d_st DS_MODE DM_TAG_WS
 ret
 end
-vl = get wg_d_st DS_VALL
-if lt vl 1020
-put wg_d_val vl b
-put wg_d_st DS_VALL add vl 1
-end
+dt_push_val_byte b
 ret
 end
 if eq m DM_ATT_VUQ
@@ -975,11 +1226,7 @@ put wg_d_st DS_VALL 0
 put wg_d_st DS_MODE DM_TAG_WS
 ret
 end
-vl = get wg_d_st DS_VALL
-if lt vl 1020
-put wg_d_val vl b
-put wg_d_st DS_VALL add vl 1
-end
+dt_push_val_byte b
 end
 end
 
@@ -990,6 +1237,10 @@ if eq b 0
 ret
 end
 m = get wg_d_st DS_MODE
+if or eq m DM_RAW_OPEN eq m DM_RAW_OPENSKIP
+dt_step_raw b
+ret
+end
 if ge m DM_RAW_BODY
 if le m DM_RAW_SKIPGT
 dt_step_raw b

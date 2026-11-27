@@ -102,6 +102,12 @@ const DS_TAG_IS_A ulong 20
 const DS_TAG_IS_SCR ulong 21
 const DS_TRUNC ulong 22
 const DS_ATTR_ON ulong 23
+const DS_RAW_DEPTH ulong 24
+const DS_U8_NEED ulong 25
+const DS_U8_GOT ulong 26
+const DS_U8_MIN2 ulong 27
+const DS_U8_MAX2 ulong 28
+const DS_RAW_SC ulong 29
 
 note Fixed pre-allocated global buffers (zero malloc, bounded deterministic RSS)
 global wg_req uchar 1040
@@ -116,7 +122,7 @@ global wg_key uchar 32
 global wg_dig uchar 32
 global wg_u64 ulong 32
 global wg_stats ulong 16
-global wg_d_st ulong 24
+global wg_d_st ulong 32
 global wg_d_tag uchar 64
 global wg_d_att uchar 64
 global wg_d_val uchar 1032
@@ -125,6 +131,7 @@ global wg_d_ltxt uchar 264
 global wg_d_ent uchar 20
 global wg_d_rawb uchar 16
 global wg_d_rawl ulong 2
+global wg_d_u8 uchar 4
 
 note OMEGA-MEMO fixed-slab CAS cache: 16 slots x 66560 bytes (~1.01 MiB)
 global wg_memo_key uchar 512
