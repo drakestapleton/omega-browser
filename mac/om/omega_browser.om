@@ -199,6 +199,7 @@ text m_appas "appendAttributedString:"
 text m_initas "initWithString:attributes:"
 text m_dict "dictionary"
 text m_setok "setObject:forKey:"
+text m_objfk "objectForKey:"
 text m_mcopy "mutableCopy"
 text m_numi "numberWithInteger:"
 text m_lta "setLinkTextAttributes:"
@@ -270,9 +271,12 @@ text x_back "←"
 text x_fwd "→"
 text x_go "Go"
 text x_rel "Reload"
+text x_rel_g "⟳"
 text x_newtab "+"
 text x_clstab "×"
 text x_split "◫"
+text x_swap "⇄"
+text x_help "?"
 text x_tab_def "void"
 text x_tab_ld "…"
 text x_fnd_lbl "find"
@@ -301,6 +305,12 @@ text u_wall "om://wall-of-shame"
 text u_sprk "om://spark"
 text u_void "om://void"
 text u_mail "om://mail"
+text u_guide "om://guide"
+text u_act_spl "om://action/split"
+text u_act_void "om://action/void"
+text u_act_guide "om://action/guide"
+text u_act_new "om://action/newtab"
+text u_act_home "om://action/home"
 text u_pref "om://"
 text u_https "https://"
 text u_http "http://"
@@ -329,6 +339,9 @@ text in_em "email"
 text in_inb "inbox"
 text in_vid "video"
 text in_wat "watch"
+text in_guide "guide"
+text in_help "help"
+text in_tut "tutorial"
 
 note --- Menu strings ---
 text x_mapp "Omega Browser"
@@ -347,6 +360,8 @@ text x_mctab "Close Surface"
 text x_mfoc "Focus Intent Bar"
 text x_mfock "Summon Intent Portal"
 text x_msplit "Split Surface Beside"
+text x_mswap "Swap Split Panes"
+text x_mguide "Interactive Guide"
 text x_mzen "Dissolve / Reveal Chrome"
 text x_mrel "Refresh Surface"
 text x_mback "Back"
@@ -367,6 +382,7 @@ text x_kw "w"
 text x_kl "l"
 text x_kk "k"
 text x_kd "d"
+text x_ksl "/"
 text x_kdot "."
 text x_kr "r"
 text x_kbr "["
@@ -429,7 +445,21 @@ text s_ltrunc "\n[... document truncated at 4095 lines by fail-closed render cap
 text s_off_title "OMEGA-WEBGATE AIRLOCK NOT REACHABLE\n"
 text s_off_body "Could not connect to local OMNET1 binary gateway on 127.0.0.1:18771. Start omega-webgate-mac and click Reload (Cmd+R).\n\nomega-browser contains ZERO HTTP client, ZERO HTML parser, ZERO JavaScript VM, and ZERO cookies — all network access passes exclusively through verified binary OMNET1 frames.\n"
 text s_void_h "Ω\n"
-text s_void_b "Black pixels. Zero compute (0 Hz idle).\n\nType any intent above — or prefix with + to materialize a second surface right beside this one:\n\n  aienos           →  om://aienos.com\n  + interplane     →  split view beside current surface\n  watch video      →  airlock video discovery (zero trackers)\n  email            →  local mail surface status\n  Cmd+D            →  toggle side-by-side split\n  Cmd+.            →  dissolve all chrome into pure void\n"
+text s_void_b "Black pixels. Zero compute (0 Hz idle).\n\nType any intent above — or prefix with + to materialize a second surface right beside this one:\n\n  aienos           →  om://aienos.com\n  + interplane     →  split view beside current surface\n  watch video      →  airlock video discovery (zero trackers)\n  email            →  local mail surface status\n  Cmd+D            →  toggle side-by-side split\n  Cmd+.            →  dissolve all chrome into pure void\n\n"
+text s_void_guide "Open Interactive Guide (?)"
+text s_guide_h "Ω  Astral Void Guide\n"
+text s_guide_b "True #000000 void · 0 Hz idle (zero background timers) · Binary OMNET1 SHA-256 airlock (zero JS, zero cookies, zero trackers).\n\nToolbar Controls (drag window cleanly in the top black strip above the bar):\n  ←  →  ⟳  Ω       Back · Forward · Reload · Omega Home\n  Intent Portal    Type a domain (aienos.com), keyword (spark), search query, or + <intent> for instant split view\n  1  2  +  ×       Switch surfaces · New surface · Close surface\n  ◫  ⇄  ?          Toggle split view · Swap left/right panes · Open or close this Guide\n\n"
+text s_guide_hd "CLICK TO TRY LIVE SURFACES\n"
+text s_guide_l1 "Open Omega Home (om://home)"
+text s_guide_l2 "Try Side-by-Side Split View (opens Interplane beside this Guide)"
+text s_guide_l3 "Open AienOS (om://aienos.com)"
+text s_guide_l4 "Open Interplane Forge (om://interplane.io)"
+text s_guide_l5 "Inspect Airlock Shield (om://shield)"
+text s_guide_l6 "Open Wall of Shame (om://wall-of-shame)"
+text s_guide_l7 "Open Spark Services (om://spark)"
+text s_guide_l8 "Enter Pure Zero-Compute Void (om://void)"
+text s_guide_hk "\nShortcuts:  Cmd+K Focus Portal  ·  Cmd+D Split  ·  Cmd+T New  ·  Cmd+W Close  ·  Cmd+. Dissolve Chrome  ·  Cmd+/ Guide\n"
+text ck_m2_ok "  [PASS] Mouse toolbar controls (<- -> reload home + x split swap ?), pointingHandCursor, om://guide & right-pane split click passed\n"
 text s_mail_h "MAIL SURFACE — AIRLOCK READY\n"
 text s_mail_b "No external IMAP or OAuth daemon is bound to omega-webgate yet (zero-cookie / zero-account pledge).\n\nPrefix any web intent with + to open it alongside your active view, or open om://spark to inspect local Spark services:\n\n"
 text s_mail_lnk "Inspect Spark Services"
@@ -1741,10 +1771,12 @@ if ne para ulong 0
 x = umsg2 d sset para get g_ui 12
 end
 if ne under ulong 0
-num = umsg1 get g_cls 19 usl m_numi under
-x = umsg2 d sset num get g_ui 13
 cur = umsg0 get g_cls 22 usl m_ptcur
 x = umsg2 d sset cur get g_ui 15
+if eq under ulong 1
+num = umsg1 get g_cls 19 usl m_numi under
+x = umsg2 d sset num get g_ui 13
+end
 end
 ret retain_obj d
 end
@@ -1789,7 +1821,7 @@ put g_ui 17 mk_attr_dict mksysf zoom_sz 17.5f64 0.25f64 c_gld ulong 0 mk_para 4.
 put g_ui 18 mk_attr_dict mksysf zoom_sz 14.5f64 0.0f64 c_par ulong 0 mk_para 6.0f64 10.5f64 0.0f64 0.0f64 ulong 0 ulong 0
 put g_ui 19 mk_attr_dict mksysf zoom_sz 14.0f64 0.0f64 c_gld c_qbg mk_para 5.0f64 8.0f64 4.0f64 16.0f64 ulong 0 ulong 0
 put g_ui 20 mk_attr_dict mkmonof zoom_sz 12.5f64 0.0f64 c_lrl c_cbg mk_para 4.0f64 6.0f64 2.0f64 16.0f64 ulong 0 ulong 0
-put g_ui 21 mk_attr_dict mksysf zoom_sz 14.5f64 0.10f64 c_aeq ulong 0 mk_para 5.0f64 8.0f64 4.0f64 0.0f64 ulong 0 ulong 0
+put g_ui 21 mk_attr_dict mksysf zoom_sz 14.5f64 0.10f64 c_aeq ulong 0 mk_para 5.0f64 8.0f64 4.0f64 0.0f64 ulong 0 ulong 2
 put g_ui 22 mk_attr_dict mkmonof zoom_sz 10.5f64 0.25f64 c_brz ulong 0 mk_para 2.0f64 4.0f64 0.0f64 0.0f64 ulong 0 ulong 0
 put g_ui 23 mk_attr_dict mksysf zoom_sz 16.0f64 0.25f64 c_ter ulong 0 mk_para 4.0f64 8.0f64 4.0f64 0.0f64 ulong 0 ulong 0
 put g_ui 24 mk_attr_dict mkmonof zoom_sz 10.5f64 0.0f64 c_brz ulong 0 mk_para 2.5f64 6.0f64 0.0f64 0.0f64 ulong 0 ulong 0
@@ -2272,6 +2304,32 @@ render_loading_into get g_ui 6
 find_clear_matches
 end
 
+fn doc_append_link doc ulong label view uchar * href view uchar * to void
+d = autorel_obj umsg0 get g_ui 21 usl m_mcopy
+x = umsg2 d usl m_setok nsstr href get g_ui 11
+doc_append_txt doc s_arr get g_ui 24
+doc_append_str doc nsstr label d
+doc_append_txt doc s_nl get g_ui 24
+end
+
+fn render_guide_into tv ulong to void
+doc = autorel_obj umsg0 umsg0 get g_cls 9 usl m_alloc usl m_init
+doc_append_txt doc s_guide_h get g_ui 16
+doc_append_txt doc s_rule get g_ui 24
+doc_append_txt doc s_guide_b get g_ui 18
+doc_append_txt doc s_guide_hd get g_ui 22
+doc_append_link doc s_guide_l1 u_act_home
+doc_append_link doc s_guide_l2 u_act_spl
+doc_append_link doc s_guide_l3 u_aien
+doc_append_link doc s_guide_l4 u_ip
+doc_append_link doc s_guide_l5 u_shld
+doc_append_link doc s_guide_l6 u_wall
+doc_append_link doc s_guide_l7 u_sprk
+doc_append_link doc s_guide_l8 u_act_void
+doc_append_txt doc s_guide_hk get g_ui 24
+render_doc_to_tv tv doc
+end
+
 fn render_native_void_into tv ulong is_mail bool to void
 doc = autorel_obj umsg0 umsg0 get g_cls 9 usl m_alloc usl m_init
 if is_mail
@@ -2287,6 +2345,7 @@ else
 doc_append_txt doc s_void_h get g_ui 16
 doc_append_txt doc s_rule get g_ui 24
 doc_append_txt doc s_void_b get g_ui 18
+doc_append_link doc s_void_guide u_act_guide
 end
 render_doc_to_tv tv doc
 end
@@ -2399,7 +2458,7 @@ fg_in = mkcolor 0.340f64 0.376f64 0.460f64 1.0f64
 for t ulong MAX_TABS
 b = get g_tbtn t
 if ne b ulong 0
-if and eq zen ulong 0 and gt tc ulong 1 lt t tc
+if and eq zen ulong 0 lt t tc
 x = umsg1 b usl m_sethid ulong 0
 tns = tab_title_ns t
 if eq t ac
@@ -2425,7 +2484,7 @@ p = out_url p
 clr = mkcolor 0.490f64 0.827f64 0.988f64 1.0f64
 else
 ver = get g_tver ac
-if or eq ver ulong 3 eq ver ulong 4
+if or eq ver ulong 3 or eq ver ulong 4 eq ver ulong 5
 p = out_txt p s_ok_pre
 p = out_url p
 p = out_txt p s_pipe
@@ -2533,7 +2592,11 @@ else
 if eq ver ulong 4
 render_native_void_into tv2 true
 else
+if eq ver ulong 5
+render_guide_into tv2
+else
 render_error_into tv2 false
+end
 end
 end
 end
@@ -2572,7 +2635,12 @@ if eq ver ulong 4
 render_native_void_into get g_ui 6 true
 find_clear_matches
 else
+if eq ver ulong 5
+render_guide_into get g_ui 6
+find_clear_matches
+else
 render_error_page false
+end
 end
 end
 end
@@ -2768,7 +2836,7 @@ if eq sv ulong 0
 ret
 end
 y0 = 28.0f64
-hh = 702.0f64
+hh = 674.0f64
 if eq get g_st 18 ulong 1
 y0 = 6.0f64
 hh = 736.0f64
@@ -2814,8 +2882,11 @@ end
 if ne get g_ui 3 ulong 0
 x1 = umsg1 get g_ui 3 usl m_sethid zen
 end
-if ne get g_ui 35 ulong 0
-x2 = umsg1 get g_ui 35 usl m_sethid zen
+for ui ulong 9 bound 10
+sb = get g_ui add ulong 35 ui
+if ne sb ulong 0
+x2 = umsg1 sb usl m_sethid zen
+end
 end
 if ne get g_ui 4 ulong 0
 x3 = umsg1 get g_ui 4 usl m_sethid zen
@@ -3246,6 +3317,10 @@ if or url_ci_eq_at ulong 0 in_mail or url_ci_eq_at ulong 0 in_em url_ci_eq_at ul
 set_url_txt u_mail
 ret ulong 4
 end
+if or url_ci_eq_at ulong 0 in_guide or url_ci_eq_at ulong 0 in_help url_ci_eq_at ulong 0 in_tut
+set_url_txt u_guide
+ret ulong 5
+end
 if url_ci_eq_at ulong 0 in_home
 set_url_txt u_home
 ret ulong 0
@@ -3334,6 +3409,10 @@ if eq kind ulong 4
 open_native_surface ulong 4 u_mail
 ret
 end
+if eq kind ulong 5
+open_native_surface ulong 5 u_guide
+ret
+end
 navigate_current ulong 0 true
 end
 
@@ -3419,6 +3498,31 @@ sync_chrome_visibility
 apply_void_layout
 ret
 end
+if eq tag ulong 17
+if and eq get g_st 16 ulong 1 gt get g_tcnt 0 ulong 1
+old_ac = get g_tcnt 1
+old_ct = get g_st 17
+put g_tcnt 1 old_ct
+put g_st 17 old_ac
+render_active_tab
+else
+toggle_split_surface
+end
+ret
+end
+if eq tag ulong 18
+cur_t = get g_tcnt 1
+if eq get g_tver cur_t ulong 5
+if hist_back
+navigate_current ulong 0 false
+else
+navigate_txt u_home
+end
+else
+open_native_surface ulong 5 u_guide
+end
+ret
+end
 if eq tag ulong 8
 set_find_visible true
 ret
@@ -3480,6 +3584,44 @@ switch_tab sub tag ulong 30
 end
 end
 
+fn handle_link_click tv ulong str ulong to void
+if not copy_nsstr_to_url str
+ret
+end
+if url_eq_txt u_act_spl
+materialize_beside_slot
+navigate_txt u_ip
+ret
+end
+if url_eq_txt u_act_void
+open_native_surface ulong 3 u_void
+ret
+end
+if url_eq_txt u_act_guide
+open_native_surface ulong 5 u_guide
+ret
+end
+if url_eq_txt u_act_new
+new_tab
+ret
+end
+if url_eq_txt u_act_home
+navigate_txt u_home
+ret
+end
+if and eq tv get g_ui 30 eq get g_st 16 ulong 1
+prev_ac = get g_tcnt 1
+ct = get g_st 17
+put g_tcnt 1 ct
+navigate_current ulong 0 true
+put g_tcnt 1 prev_ac
+put g_st 17 ct
+render_active_tab
+ret
+end
+navigate_current ulong 0 true
+end
+
 fn libback k ulong a ulong b ulong c ulong d ulong e ulong to ulong
 if eq k ulong 0
 if ne c ulong 0
@@ -3496,9 +3638,7 @@ str = d
 if eq ok ulong 1
 str = umsg0 d sab
 end
-if copy_nsstr_to_url str
-navigate_current ulong 0 true
-end
+handle_link_click c str
 end
 ret ulong 1
 end
@@ -3612,6 +3752,8 @@ add_menu_item m2 nsstr x_mctab sact nsstr x_kw me ulong 6
 add_menu_item m2 nsstr x_mfoc sact nsstr x_kl me ulong 7
 add_menu_item m2 nsstr x_mfock sact nsstr x_kk me ulong 7
 add_menu_item m2 nsstr x_msplit sact nsstr x_kd me ulong 15
+add_menu_item m2 nsstr x_mswap sact nsstr x_emp me ulong 17
+add_menu_item m2 nsstr x_mguide sact nsstr x_ksl me ulong 18
 add_menu_item m2 nsstr x_mzen sact nsstr x_kdot me ulong 16
 add_menu_item m2 nsstr x_mrel sact nsstr x_kr me ulong 2
 add_menu_item m2 nsstr x_mback sact nsstr x_kbr me ulong 3
@@ -3661,23 +3803,74 @@ end
 
 fn build_tab_strip cv ulong to void
 for t ulong MAX_TABS
-tx = add 584.0f64 mul f64 t 55.0f64
-tb = mk_tag_btn cv add ulong 30 t tx 740.0f64 51.0f64 24.0f64
+tx = add 566.0f64 mul f64 t 43.0f64
+tb = mk_tag_btn cv add ulong 30 t tx 712.0f64 40.0f64 24.0f64
 x = umsg1 tb usl m_mask ulong 9
 x2 = umsg1 tb usl m_sethid ulong 1
 put g_tbtn t tb
 end
 end
 
+fn build_nav_buttons cv ulong to void
+bg_b = mkcolor 0.031f64 0.035f64 0.063f64 1.0f64
+br_b = mkcolor 0.450f64 0.520f64 0.800f64 0.22f64
+fg_b = mkcolor 0.850f64 0.890f64 0.990f64 1.0f64
+b = mk_tag_btn cv ulong 3 16.0f64 712.0f64 28.0f64 24.0f64
+x = umsg1 b usl m_mask ulong 8
+paint_btn b x_back bg_b br_b fg_b
+put g_ui 36 b
+b = mk_tag_btn cv ulong 4 48.0f64 712.0f64 28.0f64 24.0f64
+x = umsg1 b usl m_mask ulong 8
+paint_btn b x_fwd bg_b br_b fg_b
+put g_ui 37 b
+b = mk_tag_btn cv ulong 2 80.0f64 712.0f64 28.0f64 24.0f64
+x = umsg1 b usl m_mask ulong 8
+paint_btn b x_rel_g bg_b br_b fg_b
+put g_ui 38 b
+b = mk_tag_btn cv ulong 20 112.0f64 712.0f64 28.0f64 24.0f64
+x = umsg1 b usl m_mask ulong 8
+paint_btn b x_omega bg_b br_b fg_b
+put g_ui 39 b
+end
+
+fn build_surface_buttons cv ulong to void
+bg_b = mkcolor 0.031f64 0.035f64 0.063f64 1.0f64
+br_b = mkcolor 0.450f64 0.520f64 0.800f64 0.22f64
+fg_b = mkcolor 0.820f64 0.870f64 0.990f64 1.0f64
+fg_c = mkcolor 0.490f64 0.827f64 0.988f64 1.0f64
+b = mk_tag_btn cv ulong 5 916.0f64 712.0f64 28.0f64 24.0f64
+x = umsg1 b usl m_mask ulong 9
+paint_btn b x_newtab bg_b br_b fg_b
+put g_ui 40 b
+b = mk_tag_btn cv ulong 6 948.0f64 712.0f64 28.0f64 24.0f64
+x = umsg1 b usl m_mask ulong 9
+paint_btn b x_clstab bg_b br_b fg_b
+put g_ui 41 b
+b = mk_tag_btn cv ulong 15 980.0f64 712.0f64 28.0f64 24.0f64
+x = umsg1 b usl m_mask ulong 9
+paint_btn b x_split bg_b br_b fg_b
+put g_ui 35 b
+b = mk_tag_btn cv ulong 17 1012.0f64 712.0f64 28.0f64 24.0f64
+x = umsg1 b usl m_mask ulong 9
+paint_btn b x_swap bg_b br_b fg_b
+put g_ui 42 b
+b = mk_tag_btn cv ulong 18 1044.0f64 712.0f64 24.0f64 24.0f64
+x = umsg1 b usl m_mask ulong 9
+paint_btn b x_help bg_b br_b fg_c
+put g_ui 43 b
+end
+
 fn build_top_chrome cv ulong to void
 me = get g_ui 2
 sfr = usl m_initfr
 
+build_nav_buttons cv
 build_tab_strip cv
+build_surface_buttons cv
 
-note Floating obsidian Intent Portal pill in transparent titlebar band (clear of traffic lights)
+note Floating obsidian Intent Portal pill strictly below the 38px macOS titlebar drag band
 fbox = umsg0 get g_cls 18 usl m_alloc
-urect 92.0f64 738.0f64 480.0f64 28.0f64
+urect 148.0f64 710.0f64 410.0f64 28.0f64
 fbox = umsg0 fbox sfr
 style_layer fbox mkcolor 0.031f64 0.035f64 0.059f64 1.0f64 mkcolor 0.490f64 0.560f64 0.800f64 0.16f64 14.0f64 1.0f64
 x = umsg1 fbox usl m_mask ulong 10
@@ -3685,7 +3878,7 @@ x = umsg1 cv usl m_addsub fbox
 put g_ui 33 fbox
 
 fld = umsg0 get g_cls 3 usl m_alloc
-urect 106.0f64 742.0f64 452.0f64 20.0f64
+urect 160.0f64 714.0f64 386.0f64 20.0f64
 fld = umsg0 fld sfr
 x = umsg1 fld usl m_setbez ulong 0
 x = umsg1 fld usl m_setbor ulong 0
@@ -3694,26 +3887,20 @@ x = umsg1 fld usl m_frt ulong 1
 x = umsg1 fld usl m_settc mkcolor 0.941f64 0.957f64 1.000f64 1.0f64
 x = umsg1 fld usl m_setfnt mkmonof 12.5f64 0.0f64
 x = umsg1 fld usl m_placeh nsstr x_hint
-x = umsg1 fld usl m_setstr nsstr u_home
+x = umsg1 fld usl m_setstr nsstr u_guide
 x = umsg1 fld usl m_settar me
 x = umsg1 fld usl m_setact usl d_act
 x = umsg1 fld usl m_settag ulong 1
 x = umsg1 fld usl m_mask ulong 10
 x = umsg1 cv usl m_addsub fld
 put g_ui 3 fld
-
-note Minimal whisper split-surface glyph toggle in top-right (tag 15, Cmd+D)
-bsp = mk_tag_btn cv ulong 15 1032.0f64 740.0f64 32.0f64 24.0f64
-x = umsg1 bsp usl m_mask ulong 9
-paint_btn bsp x_split mkcolor 0.000f64 0.000f64 0.000f64 1.0f64 mkcolor 0.000f64 0.000f64 0.000f64 0.0f64 mkcolor 0.420f64 0.470f64 0.600f64 1.0f64
-put g_ui 35 bsp
 end
 
 fn build_find_bar cv ulong to void
 me = get g_ui 2
 sfr = usl m_initfr
 fbar = umsg0 get g_cls 18 usl m_alloc
-urect 140.0f64 694.0f64 800.0f64 30.0f64
+urect 140.0f64 668.0f64 800.0f64 30.0f64
 fbar = umsg0 fbar sfr
 style_layer fbar mkcolor 0.031f64 0.035f64 0.059f64 1.0f64 mkcolor 0.506f64 0.549f64 0.973f64 0.25f64 15.0f64 1.0f64
 x = umsg1 fbar usl m_mask ulong 10
@@ -3834,11 +4021,11 @@ x = umsg1 mlbl usl m_setali ulong 2
 x = umsg1 mlbl usl m_mask ulong 33
 put g_ui 5 mlbl
 
-mk_void_reader_pair cv 0.0f64 28.0f64 1080.0f64 702.0f64 true
-mk_void_reader_pair cv 544.0f64 28.0f64 536.0f64 702.0f64 false
+mk_void_reader_pair cv 0.0f64 28.0f64 1080.0f64 674.0f64 true
+mk_void_reader_pair cv 544.0f64 28.0f64 536.0f64 674.0f64 false
 
 vdiv = umsg0 get g_cls 18 usl m_alloc
-urect 539.0f64 44.0f64 1.0f64 668.0f64
+urect 539.0f64 44.0f64 1.0f64 642.0f64
 vdiv = umsg0 vdiv sfr
 style_layer vdiv mkcolor 0.506f64 0.549f64 0.973f64 0.14f64 ulong 0 0.0f64 0.0f64
 x = umsg1 vdiv usl m_mask ulong 21
@@ -3901,7 +4088,7 @@ put g_ui 29 ulong 0
 put g_st 16 ulong 0
 put g_st 17 ulong 0
 put g_st 18 ulong 0
-navigate_txt u_home
+open_native_surface ulong 5 u_guide
 app = get g_ui 0
 w = get g_ui 1
 x = umsg0 app usl m_finish
@@ -4076,6 +4263,41 @@ p = out_u64 p rchars
 p = out_txt p s_nl
 write_out p
 ret true
+end
+
+fn verify_mouse_and_guide_checks to ulong
+for ui ulong 8 bound 10
+if eq get g_ui add ulong 36 ui ulong 0
+ret ulong 32
+end
+end
+curv = umsg1 get g_ui 21 usl m_objfk get g_ui 15
+if eq curv ulong 0
+ret ulong 33
+end
+dispatch_action ulong 18
+if ne get g_tver get g_tcnt 1 ulong 5
+ret ulong 34
+end
+dispatch_action ulong 15
+if ne get g_st 16 ulong 1
+ret ulong 35
+end
+ac0 = get g_tcnt 1
+ct0 = get g_st 17
+dispatch_action ulong 17
+if or ne get g_tcnt 1 ct0 ne get g_st 17 ac0
+ret ulong 36
+end
+h2 = and umsg3 get g_ui 2 usl d_link get g_ui 30 nsstr u_shld ulong 0 ulong 255
+if or ne h2 ulong 1 ne get g_tver ac0 ulong 1
+ret ulong 37
+end
+close_tab
+if ne get g_tcnt 0 ulong 1
+ret ulong 38
+end
+ret ulong 0
 end
 
 fn run_check_mode to int
@@ -4256,6 +4478,14 @@ end
 p = out_txt ulong 0 ck_m1_ok
 p = out_u64 p fc
 p = out_txt p s_nl
+write_out p
+
+note 5f. Mouse toolbar controls, pointingHandCursor on links, Interactive Guide, split swap & right-pane click routing
+mrc = verify_mouse_and_guide_checks
+if ne mrc ulong 0
+ret fail_check mrc
+end
+p = out_txt ulong 0 ck_m2_ok
 write_out p
 
 note 6. Measure exact binary size, Activity Monitor phys_footprint, and resident RSS
