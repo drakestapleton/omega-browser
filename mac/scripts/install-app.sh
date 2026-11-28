@@ -34,10 +34,10 @@ cat > "$BUNDLE/Contents/MacOS/launcher" <<'EOF'
 set -eu
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PORT="${OMEGA_WEBGATE_PORT:-18771}"
-if ! /usr/sbin/lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+if ! /usr/sbin/lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   nohup "$HERE/omega-webgate-mac" serve "$PORT" >/tmp/omega-webgate-mac.log 2>&1 </dev/null &
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
-    if /usr/sbin/lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+    if /usr/sbin/lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
       break
     fi
     sleep 0.2

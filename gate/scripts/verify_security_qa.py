@@ -321,6 +321,15 @@ def main():
             1,
             0,
         ),
+        (
+            "CWE-79 / Protocol-Rel // + DDG uddg= Scheme Guard",
+            b"<html><body><a href=\"//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fok&amp;rut=1\">Good</a>"
+            b"<a href=\"//duckduckgo.com/l/?uddg=javascript%3Aalert(1)\">BadJS</a></body></html>",
+            ["javascript:", "alert("],
+            "@link Good | https://example.com/ok",
+            0,
+            0,
+        ),
     ]
     for name, payload, forbidden, must_have, min_scr, min_trk in html_cases:
         mr = run_mac_distill(payload)
@@ -386,6 +395,7 @@ def main():
         r_ddg = f_ddg.result(timeout=15.0)
     assert r_om["status"] == 0 and r_om["sha_ok"] and r_om["latency_ms"] < 250.0, f"om://home blocked during HTTPS fetch: {r_om}"
     assert r_web["status"] == 0 and r_web["sha_ok"] and r_ddg["status"] == 0 and r_ddg["sha_ok"]
+    assert "@link " in r_ddg["body"] and "https://" in r_ddg["body"], "DDG Lite search returned zero clickable @link results!"
     print(f"  PASS Concurrent worker test: om://home served in {r_om['latency_ms']} ms while 2 live TLS 1.3 fetches ran!")
 
     mac_size = os.path.getsize(MAC_BIN)

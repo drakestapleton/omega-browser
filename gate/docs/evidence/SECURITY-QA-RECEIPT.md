@@ -4,7 +4,7 @@
 - **Scope:** Local-only defensive adversarial stress battery against our standalone Apple Silicon pure seeded-OM-2 daemon (`gate/bin/omega-webgate-mac` LaunchAgent on `127.0.0.1:18771`) plus verified `selftest`/`check-bind`/live `fetch` parity on `spark:~/omega-webgate/omega-webgate`. Zero external hosts were attacked.
 - **Test Harness:** `python3 gate/scripts/verify_security_qa.py` + in-binary pure-OM-2 `selftest`
 - **Raw Machine Output:** `gate/docs/evidence/security_qa_run.json`
-- **Overall Verdict:** **PASS (`40/40` adversarial controls refused fail-closed, `0` crashes, `0` traps, `0` XSS leaks, `0` guest telemetry bytes written)**
+- **Overall Verdict:** **PASS (`42/42` adversarial controls refused fail-closed, `0` crashes, `0` traps, `0` `<defunct>` children, `0` XSS leaks, `0` guest telemetry bytes written)**
 
 ---
 
@@ -40,7 +40,7 @@ All 21 attack vectors sent over live TCP `127.0.0.1:18771` were refused fail-clo
 
 ## 2. CWE-20 / CWE-120 / CWE-113 / CWE-158 Malformed `OMN1` Wire Frames (`11/11 PASS`)
 
-All 11 malformed/smuggling/oversized/truncated binary frames sent over live TCP `127.0.0.1:18771` were refused without crashing or degrading the daemon (verified immediately afterward via live `om://shield` returning `status=0` and concurrent `om://home` serving in `2.07 ms` while 2 live TLS 1.3 fetches ran):
+All 11 malformed/smuggling/oversized/truncated binary frames sent over live TCP `127.0.0.1:18771` were refused without crashing or degrading the daemon (verified immediately afterward via live `om://shield` returning `status=0`, concurrent `om://home` serving in `1.66 ms` while 2 live TLS 1.3 fetches ran, and `0` `<defunct>` child processes):
 
 | # | Attack Vector | Observed Outcome |
 |---:|---|---|
@@ -58,19 +58,20 @@ All 11 malformed/smuggling/oversized/truncated binary frames sent over live TCP 
 
 ---
 
-## 3. CWE-79 / CWE-158 / CWE-1333 Hostile HTML, Nested XSS, NUL-Smuggling & ReDoS (`5/5 PASS`)
+## 3. CWE-79 / CWE-158 / CWE-1333 Hostile HTML, Nested XSS, NUL-Smuggling & ReDoS (`6/6 PASS`)
 
-Distilled locally by `gate/bin/omega-webgate-mac distill` (`distill.om` shared identically with Spark ELF):
+Distilled locally by `gate/bin/omega-webgate-mac distill` (`distill.om` shared identically with Spark ELF, also verified `EXACT` via `--spark 18772` tunnel parity):
 
 | # | CWE / Hostile HTML Payload | Input Size | Scripts Stripped | Trackers Blocked | Distilled Body | Latency (Mac) | Verified SHA-256 |
 |---:|---|---:|---:|---:|---:|---:|---|
-| 1 | CWE-79 Nested `<scr<script>ipt>alert(1)</script>` | `96 B` | `1` | `0` | `10 B` (`Safe text\n`) | `10.54 ms` | `73c9215ac6389433...` |
-| 2 | CWE-158 NUL-Byte Smuggling (`<scr\0ipt>`, `java\0script:`) | `106 B` | `2` | `0` | `13 B` (`Click\n\nClean\n`) | `5.91 ms` | `66eaaa62926233ab...` |
-| 3 | CWE-79 SVG `onload` + `<img onerror>` + `<iframe>` + 1×1 pixel | `235 B` | `2` | `3` | `9 B` (`Survived\n`) | `4.85 ms` | `75b558af4ee0f44b...` |
-| 4 | CWE-1333 4096-byte ReDoS (`"a"*4096 + "!"` in attrs & comments) | `8,276 B` | `1` | `0` | `10 B` (`PostReDoS\n`) | `4.63 ms` | `5f40581a920f3ec3...` |
-| 5 | CWE-1333 64 KB Adversarial Unclosed-Tag Storm | `64,773 B` | `2` | `0` | `14 B` (`StormOK\n`) | `4.32 ms` | `3692def68e1d0b11...` |
+| 1 | CWE-79 Nested `<scr<script>ipt>alert(1)</script>` | `96 B` | `1` | `0` | `10 B` (`Safe text\n`) | `11.77 ms` | `73c9215ac6389433...` |
+| 2 | CWE-158 NUL-Byte Smuggling (`<scr\0ipt>`, `java\0script:`) | `106 B` | `2` | `0` | `13 B` (`Click\n\nClean\n`) | `8.71 ms` | `66eaaa62926233ab...` |
+| 3 | CWE-79 SVG `onload` + `<img onerror>` + `<iframe>` + 1×1 pixel | `235 B` | `2` | `3` | `9 B` (`Survived\n`) | `6.24 ms` | `75b558af4ee0f44b...` |
+| 4 | CWE-1333 4096-byte ReDoS (`"a"*4096 + "!"` in attrs & comments) | `8,276 B` | `1` | `0` | `10 B` (`PostReDoS\n`) | `4.77 ms` | `5f40581a920f3ec3...` |
+| 5 | CWE-1333 64 KB Adversarial Unclosed-Tag Storm | `64,773 B` | `2` | `0` | `14 B` (`StormOK\n`) | `4.82 ms` | `3692def68e1d0b11...` |
+| 6 | CWE-79 Protocol-Rel `//` + DDG `uddg=` Scheme Guard | `176 B` | `0` | `0` | `47 B` (`@link Good \| https://example.com/ok`) | `3.96 ms` | `73dd97a6ca097beb...` |
 
-*(Plus `selftest` T3 verified `100,000` bytes of pathological nested tag/entity input with identical digests on both Apple Silicon Mach-O and Spark ELF.)*
+*(Plus `selftest` T3 verified `100,000` bytes of pathological nested tag/entity input with identical digests on both Apple Silicon Mach-O and Spark ELF, and strict UTF-8 multi-byte boundary trimming at `512 B` title / `65,536 B` body passed with `utf-8` strict decoding.)*
 
 ---
 
@@ -78,10 +79,10 @@ Distilled locally by `gate/bin/omega-webgate-mac distill` (`distill.om` shared i
 
 1. **1-Bit SHA-256 Tamper Rejection (4 independent controls):**
    - **Mach-O FIPS Integrity Tamper Control:** Flipped 1 bit in a scratch copy of `omega-webgate-mac`, re-signed with `codesign --force --sign -`, and confirmed `fips_integ` exited `30` fail-closed.
-   - **Live TCP `OMN1` frame:** Flipping 1 bit (`^ 0x01`) at byte offset `60` changed digest from `197e8d99e428722f...` to `458fdd0cf6c1bb30...` → rejected fail-closed.
+   - **Live TCP `OMN1` frame:** Flipping 1 bit (`^ 0x01`) at byte offset `60` changed digest from `c247568c6203c252...` to `babf19cdd7200820...` → rejected fail-closed.
    - **In-binary response & `OMEGA-MEMO` slab controls (`selftest` T6b/T6c):** Both passed (`resp_tamper_caught=1 slab_tamper_caught=1`) on Apple Silicon and Spark.
 2. **Backend-Probe-Only `om://wall-of-shame` Forensic Chain (`0` Guest Telemetry):**
-   - Baseline before stress battery: `Guest telemetry records logged: 0`, `Voluntary authorized CLI compute receipts: 0`, `probes_before=1` (prior check).
-   - After 21 SSRF/scheme refusals + 10 malformed-frame refusals: chained `+31` exact refused probes (`1 -> 32`, `sha256: 841322e6ee4c0922d7083bb486f1a12c750fc00bc109acdc658ef589a8abef3f`) while `Guest telemetry records logged` stayed `0`.
+   - Baseline before stress battery: `Guest telemetry records logged: 0`, `Voluntary authorized CLI compute receipts: 0`, `probes_before=2` (prior check).
+   - After 21 SSRF/scheme refusals + 10 malformed-frame refusals: chained `+31` exact refused probes (`2 -> 33`, `sha256: 9f0a8888219e15b96dafe346fe0dbaa89580422cdf38123acc160428b90c449c`) while `Guest telemetry records logged` stayed `0`.
 3. **Loopback-Only Bind Guard:** `omega-webgate-mac check-bind 0.0.0.0` (and installed `.app` binary + Spark ELF) exited `12`; `wm_listen_loopback` binds `127.0.0.1` only.
-4. **Zero Guest Telemetry Written:** `guest_telemetry_bytes_written = 0`, `mac_peak_rss_mib = 2.47` (`2,588,672 B`).
+4. **Zero Guest Telemetry Written:** `guest_telemetry_bytes_written = 0`, `mac_peak_rss_mib = 2.31` (`2,424,832 B`), `spark_daemon_rss_kb = 796`.

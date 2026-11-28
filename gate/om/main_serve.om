@@ -21,6 +21,7 @@ global wm_w_ulen ulong 8
 global wm_w_url uchar 8192
 global wm_w_buf uchar 532480
 global wm_pidx ulong 9
+global wm_zpend ulong 2
 
 text wm_c_serve "serve"
 text wm_c_fetch "fetch"
@@ -318,7 +319,7 @@ x = pal_close int fd
 ret -1
 end
 sa = new uchar 16 0
-put sa 1 2
+put sa 0 2
 put sa 2 uchar and shr port 8 255
 put sa 3 uchar and port 255
 put sa 4 127
@@ -462,6 +463,9 @@ if is_tmo
 k = pal_kill pid 9
 end
 wp = pal_waitpid_wnohang pid
+if le wp 0
+put wm_zpend 0 1
+end
 wm_restore_worker_url slot
 ret
 end
@@ -744,6 +748,19 @@ idx = add idx 1
 end
 end
 
+fn wm_sweep_zombies to void
+for k ulong 16
+wp = pal_waitpid_wnohang neg int 1
+if lt wp 0
+put wm_zpend 0 0
+break
+end
+if eq wp 0
+break
+end
+end
+end
+
 fn wm_reap_timeouts to void
 now = pal_monons
 for s ulong WM_MAX_W
@@ -754,11 +771,14 @@ wm_finish_worker s true
 end
 end
 end
+wm_sweep_zombies
+ret
 end
 
 fn wm_serve_loop lfd int port ulong st view uchar * to int
 pfds = new uchar 72 0
 wm_init_pool
+put wm_zpend 0 0
 wg_out_bytes wm_listen
 wg_out_u64 port
 wg_out_bytes wm_ready
@@ -767,6 +787,10 @@ nf = wm_build_pollfds lfd pfds
 tmo = long 1000
 if gt nf 1
 tmo = 200
+else
+if ne get wm_zpend 0 0
+tmo = 50
+end
 end
 pr = pal_poll_fd pfds nf tmo
 if gt pr 0

@@ -106,7 +106,7 @@ ret recv fd buf o n fl
 end
 
 fn pal_send fd int buf view uchar * o ulong n ulong fl int to long
-ret send fd buf o n fl
+ret send fd buf o n int or ulong fl 16384
 end
 
 fn pal_sockopt fd int lvl int opt int val view uchar * to long

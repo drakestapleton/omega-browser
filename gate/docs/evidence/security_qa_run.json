@@ -3,10 +3,10 @@
     "om://home": {
       "status": 0,
       "flags": 1,
-      "sha256": "62beef45a41afe7a2ff54270bbba93388b7cf581f140cfef1f49752825a25c33",
+      "sha256": "2f81fdece1533968972526a2c18ba59b35f855c6e4d2ffddfbd53df81673e82a",
       "title": "Seeded Omega Network - Sovereign Start",
-      "body_len": 938,
-      "latency_ms": 2.3
+      "body_len": 937,
+      "latency_ms": 3.1
     },
     "om://harmonia": {
       "status": 0,
@@ -14,14 +14,14 @@
       "sha256": "69a421019bb50f806c6c3d16202c8e92727aa840e900123e2db4c11f53f6aa75",
       "title": "Harmonia-DSL / Phi-Pi-E Bridge (Pure Seeded OM-2)",
       "body_len": 796,
-      "latency_ms": 0.4
+      "latency_ms": 0.34
     },
     "om://shield": {
       "status": 0,
       "flags": 1,
-      "sha256": "d08b2c0faa351e29655e54f8e50a4a2370d5c57ce8735d11d9e9c1177071a011",
+      "sha256": "8f8aa6b23ee2b8dc4abd0aa6b7adaceecbc779028b3c37f9fbd07e2eb7706691",
       "title": "Omega Airlock Shield - Live Security Telemetry",
-      "body_len": 944,
+      "body_len": 943,
       "latency_ms": 0.32
     },
     "om://spark": {
@@ -35,34 +35,34 @@
     "om://wall-of-shame": {
       "status": 0,
       "flags": 1,
-      "sha256": "4ca1eb4f5c0ccf50c31ccac7288f47bc8493d26011b85edb72cbfb6243298054",
+      "sha256": "9d2d8b378987760dfb2d31b67a516ac0fea15edf3ca2f4bdcfe6f1fa719c4eec",
       "title": "Wall of Shame - Public Defense Challenge & Zero-Tracking Proof",
-      "body_len": 1801,
-      "latency_ms": 0.36
+      "body_len": 1906,
+      "latency_ms": 0.3
     }
   },
   "live_tls13": {
     "om://aienos.com": {
       "status": 0,
       "flags": 6,
-      "sha256": "3b87c2e6b7c53160e79bdb9af315ef384adc202739f587deababc04481967bf1",
+      "sha256": "c5b9ca49cf4024c6c8f8b1eb0be782b29cffb5428e0534ef61f76fd662c43bbb",
       "title": "Sovereign Intelligence\u2122",
       "scripts_stripped": 6,
       "trackers_blocked": 0,
       "title_len": 25,
-      "body_len": 35436,
-      "latency_ms": 0.94
+      "body_len": 27815,
+      "latency_ms": 1.36
     },
     "https://www.aienos.com/": {
       "status": 0,
-      "flags": 6,
-      "sha256": "3b87c2e6b7c53160e79bdb9af315ef384adc202739f587deababc04481967bf1",
+      "flags": 4,
+      "sha256": "c5b9ca49cf4024c6c8f8b1eb0be782b29cffb5428e0534ef61f76fd662c43bbb",
       "title": "Sovereign Intelligence\u2122",
       "scripts_stripped": 6,
       "trackers_blocked": 0,
       "title_len": 25,
-      "body_len": 35436,
-      "latency_ms": 2.06
+      "body_len": 27815,
+      "latency_ms": 156.46
     },
     "om://interplane.io": {
       "status": 0,
@@ -73,21 +73,21 @@
       "trackers_blocked": 0,
       "title_len": 58,
       "body_len": 25173,
-      "latency_ms": 1.69
+      "latency_ms": 0.85
     },
     "https://interplane.io/": {
       "status": 0,
-      "flags": 6,
+      "flags": 4,
       "sha256": "ff9fe01c8b60639c2654ead0b3eb5a480b12316d1ab17e2602ccbf9b3d5c03ce",
       "title": "Interplane: own your AI and software, with public receipts",
       "scripts_stripped": 1,
       "trackers_blocked": 0,
       "title_len": 58,
       "body_len": 25173,
-      "latency_ms": 1.64
+      "latency_ms": 105.64
     },
-    "memo_cache_hit_aienos_ms": 2.1,
-    "memo_bypass_interplane_ms": 156.03
+    "memo_cache_hit_aienos_ms": 0.81,
+    "memo_bypass_interplane_ms": 102.55
   },
   "ssrf_battery": [
     {
@@ -272,7 +272,7 @@
       "body_len": 10,
       "sha256": "73c9215ac6389433490d6211d11252e25e025b6f929e3d4f651b18dc401af238",
       "mac_spark_parity": false,
-      "mac_ms": 10.54
+      "mac_ms": 11.77
     },
     {
       "name": "CWE-158 NUL-Byte Smuggling (<scr\\0ipt> & java\\0script:)",
@@ -282,7 +282,7 @@
       "body_len": 13,
       "sha256": "66eaaa62926233abdb218e951e54b8f90cdcda9bf42babbb00f0b60c349318da",
       "mac_spark_parity": false,
-      "mac_ms": 5.91
+      "mac_ms": 8.71
     },
     {
       "name": "CWE-79 SVG/XSS + onerror + iframe + 1x1 Pixel",
@@ -292,7 +292,7 @@
       "body_len": 9,
       "sha256": "75b558af4ee0f44b62d2dbd700251aa302fa03b3d549a7625675f799e9d720f1",
       "mac_spark_parity": false,
-      "mac_ms": 4.85
+      "mac_ms": 6.24
     },
     {
       "name": "CWE-1333 4096-byte ReDoS Payload ('a'*4096 + '!')",
@@ -302,7 +302,7 @@
       "body_len": 10,
       "sha256": "5f40581a920f3ec3d2b2d10e60e7522d27b468ec700bec4596d535c96642f107",
       "mac_spark_parity": false,
-      "mac_ms": 4.63
+      "mac_ms": 4.77
     },
     {
       "name": "CWE-1333 64KB Adversarial Unclosed-Tag Storm",
@@ -312,29 +312,39 @@
       "body_len": 14,
       "sha256": "3692def68e1d0b11f1b6ac33ab927342143a339a47aa1145bc1ea5a9004dcde0",
       "mac_spark_parity": false,
-      "mac_ms": 4.32
+      "mac_ms": 4.82
+    },
+    {
+      "name": "CWE-79 / Protocol-Rel // + DDG uddg= Scheme Guard",
+      "input_bytes": 176,
+      "scripts_stripped": 0,
+      "trackers_blocked": 0,
+      "body_len": 47,
+      "sha256": "73dd97a6ca097beb63e84d3af66ba853a5eb54184b20965aab719c12316b17dd",
+      "mac_spark_parity": false,
+      "mac_ms": 3.96
     }
   ],
   "tamper_controls": {
     "live_frame_1bit_flip_caught": true,
-    "original_sha256": "197e8d99e428722fd4326ef11b65699a26556cfb0e06e80c5319e2f08a73b0b4",
-    "recomputed_tampered_sha256": "458fdd0cf6c1bb304bd6ce08eda46ff19f31b3b08acc7611bef81ebf4d48e508"
+    "original_sha256": "c247568c6203c2521ecf76b7f7f285a927735eb381defd9c18e64d964857b87f",
+    "recomputed_tampered_sha256": "babf19cdd720082000e0898a101dd6ad07d822f3da800ebc569f7f11226ee23f"
   },
   "measurements": {
-    "mac_binary_bytes": 691376,
-    "mac_binary_kb": 675.2,
-    "mac_peak_rss_bytes": 2588672,
-    "mac_peak_rss_mib": 2.47,
-    "concurrent_om_home_ms": 2.07,
+    "mac_binary_bytes": 707792,
+    "mac_binary_kb": 691.2,
+    "mac_peak_rss_bytes": 2424832,
+    "mac_peak_rss_mib": 2.31,
+    "concurrent_om_home_ms": 1.66,
     "guest_telemetry_bytes_written": 0,
     "wildcard_bind_refusal_rc": 12
   },
   "wall_of_shame_post_attack": {
-    "sha256": "841322e6ee4c0922d7083bb486f1a12c750fc00bc109acdc658ef589a8abef3f",
+    "sha256": "9f0a8888219e15b96dafe346fe0dbaa89580422cdf38123acc160428b90c449c",
     "body_len": 3111,
     "guest_telemetry_zero": true,
-    "probes_before": 1,
-    "probes_after": 32,
+    "probes_before": 2,
+    "probes_after": 33,
     "probes_chained_delta": 31
   }
 }

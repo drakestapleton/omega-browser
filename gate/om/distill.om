@@ -99,6 +99,10 @@ text dt_u_file "file://"
 text dt_u_data "data:"
 text dt_u_gopher "gopher:"
 text dt_u_ftp "ftp://"
+text dt_u_ddgp "//duckduckgo.com/l/?"
+text dt_u_ddgh "https://duckduckgo.com/l/?"
+text dt_q_uddg "uddg="
+text dt_s_https "https:"
 
 text dt_trk_ga "google-analytics"
 text dt_trk_gtm "googletagmanager"
@@ -472,6 +476,128 @@ end
 ret true
 end
 
+fn dt_hex_nib c uchar to long
+if and ge c 48 le c 57
+ret long sub c 48
+end
+lc = wg_low c
+if and ge lc 97 le lc 102
+ret long add 10 sub lc 97
+end
+ret -1
+end
+
+fn dt_href_starts off ulong pat view uchar * to bool
+hl = get wg_d_st DS_HREFL
+pl = len pat
+if lt hl add off pl
+ret false
+end
+for i ulong pl bound 64
+if ne wg_low get wg_d_href add off i get pat i
+ret false
+end
+end
+ret true
+end
+
+fn dt_try_unwrap_ddg to bool
+hl = get wg_d_st DS_HREFL
+q0 = ulong 0
+if dt_href_starts 0 dt_u_ddgp
+q0 = len dt_u_ddgp
+else
+if dt_href_starts 0 dt_u_ddgh
+q0 = len dt_u_ddgh
+else
+ret true
+end
+end
+pos = q0
+found = false
+while lt add pos 5 hl bound 520
+if or eq pos q0 eq get wg_d_href sub pos 1 38
+if dt_href_starts pos dt_q_uddg
+pos = add pos 5
+found = true
+break
+end
+end
+pos = add pos 1
+end
+if not found
+ret false
+end
+dec = new uchar 516 0
+dl = ulong 0
+while lt pos hl bound 520
+ch = get wg_d_href pos
+if eq ch 38
+break
+end
+if eq ch 37
+if gt add pos 3 hl
+ret false
+end
+h1 = dt_hex_nib get wg_d_href add pos 1
+h2 = dt_hex_nib get wg_d_href add pos 2
+if or lt h1 0 lt h2 0
+ret false
+end
+ch = uchar or shl ulong h1 4 ulong h2
+pos = add pos 3
+else
+pos = add pos 1
+end
+if or le ch 32 ge ch 127
+ret false
+end
+if ge dl 512
+ret false
+end
+put dec dl ch
+dl = add dl 1
+end
+if lt dl 9
+ret false
+end
+for j ulong 8
+if ne wg_low get dec j get dt_u_https j
+ret false
+end
+end
+for k ulong dl bound 512
+put wg_d_href k get dec k
+end
+put wg_d_st DS_HREFL dl
+ret true
+end
+
+fn dt_proto_rel_ok hl ulong to bool
+if lt hl 4
+ret false
+end
+if eq get wg_d_href 2 47
+ret false
+end
+has_dot = false
+i = ulong 2
+while lt i hl bound 512
+ch = get wg_d_href i
+if or eq ch 47 eq ch 63
+break
+end
+if or eq ch 58 eq ch 64
+ret false
+end
+if eq ch 46
+has_dot = true
+end
+i = add i 1
+end
+ret has_dot
+end
+
 fn dt_emit_link to void
 hl = get wg_d_st DS_HREFL
 ll = get wg_d_st DS_LTXTL
@@ -488,18 +614,26 @@ end
 if eq ll 0
 ret
 end
-note Skip pure #anchor fragments and protocol-relative // links
+if not dt_try_unwrap_ddg
+ret
+end
+hl = get wg_d_st DS_HREFL
+note Skip pure #anchor fragments; promote safe protocol-relative //host/path to https://host/path
 if eq get wg_d_href 0 35
 ret
 end
+is_rel_proto = false
 if ge hl 2
 if and eq get wg_d_href 0 47 eq get wg_d_href 1 47
+if not dt_proto_rel_ok hl
 ret
+end
+is_rel_proto = true
 end
 end
 note Resolve relative paths cleanly; untrusted HTML may ONLY emit https:// links (never om://)
 is_abs = dt_href_is_https hl
-if not is_abs
+if and not is_abs not is_rel_proto
 note Refuse any other scheme containing ':' before first '/'
 for i ulong hl bound 520
 ch = get wg_d_href i
@@ -518,6 +652,12 @@ wg_body_push get wg_d_ltxt i
 end
 wg_body_puts dt_sep_link
 if is_abs
+for i ulong hl bound 1032
+wg_body_push get wg_d_href i
+end
+else
+if is_rel_proto
+wg_body_puts dt_s_https
 for i ulong hl bound 1032
 wg_body_push get wg_d_href i
 end
@@ -543,10 +683,27 @@ wg_body_push get wg_d_href i
 end
 end
 end
+end
 wg_body_nl
 put wg_d_st DS_LINE_START 1
 put wg_d_st DS_LAST_WS 1
 put wg_d_st DS_BLANKS 1
+end
+
+fn dt_val_is_amp i ulong e ulong to bool
+if gt add i 5 e
+ret false
+end
+if ne wg_low get wg_d_val add i 1 97
+ret false
+end
+if ne wg_low get wg_d_val add i 2 109
+ret false
+end
+if ne wg_low get wg_d_val add i 3 112
+ret false
+end
+ret eq get wg_d_val add i 4 59
 end
 
 fn dt_copy_safe_href vl ulong to void
@@ -564,16 +721,27 @@ break
 end
 e = sub e 1
 end
-c = sub e s
-if or eq c 0 gt c 512
+if eq s e
 ret
 end
-for i ulong c bound 512
-ch = get wg_d_val add s i
+i = s
+c = ulong 0
+while lt i e bound 1032
+ch = get wg_d_val i
 if or le ch 32 ge ch 127
 ret
 end
-put wg_d_href i ch
+if and eq ch 38 dt_val_is_amp i e
+ch = uchar 38
+i = add i 5
+else
+i = add i 1
+end
+if ge c 512
+ret
+end
+put wg_d_href c ch
+c = add c 1
 end
 put wg_d_st DS_HREFL c
 end
@@ -1359,8 +1527,71 @@ end
 end
 end
 
+fn dt_utf8_want lead uchar to ulong
+v = ulong lead
+if lt v 192
+ret 0
+end
+if le v 223
+ret 2
+end
+if le v 239
+ret 3
+end
+if le v 247
+ret 4
+end
+ret 0
+end
+
+fn dt_utf8_trim_title n ulong to ulong
+if eq n 0
+ret 0
+end
+if lt get wg_title sub n 1 128
+ret n
+end
+pos = sub n 1
+cont = ulong 0
+while and lt cont 3 gt pos 0 bound 4
+if ne and get wg_title pos 0xc0 0x80
+break
+end
+pos = sub pos 1
+cont = add cont 1
+end
+want = dt_utf8_want get wg_title pos
+if or eq want 0 lt sub n pos want
+ret pos
+end
+ret n
+end
+
+fn dt_utf8_trim_body n ulong to ulong
+if eq n 0
+ret 0
+end
+if lt get wg_body sub n 1 128
+ret n
+end
+pos = sub n 1
+cont = ulong 0
+while and lt cont 3 gt pos 0 bound 4
+if ne and get wg_body pos 0xc0 0x80
+break
+end
+pos = sub pos 1
+cont = add cont 1
+end
+want = dt_utf8_want get wg_body pos
+if or eq want 0 lt sub n pos want
+ret pos
+end
+ret n
+end
+
 fn wg_distill_finish to void
-tl = get wg_u64 U_TLEN
+tl = dt_utf8_trim_title get wg_u64 U_TLEN
 while gt tl 0 bound 520
 if ne get wg_title sub tl 1 32
 break
@@ -1368,7 +1599,7 @@ end
 tl = sub tl 1
 end
 put wg_u64 U_TLEN tl
-bl = get wg_u64 U_BLEN
+bl = dt_utf8_trim_body get wg_u64 U_BLEN
 while gt bl 0 bound 65600
 ch = get wg_body sub bl 1
 if and ne ch 10 ne ch 32
@@ -1377,8 +1608,10 @@ end
 bl = sub bl 1
 end
 if gt bl 0
+if lt bl WG_MAX_BODY
 put wg_body bl 10
 bl = add bl 1
+end
 end
 put wg_u64 U_BLEN bl
 if eq get wg_d_st DS_TRUNC 1

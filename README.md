@@ -23,8 +23,8 @@ Think of traditional browsers like letting every stranger on the street walk int
                                   │  TCP 127.0.0.1:18771 (loopback)
 ┌─────────────────────────────────▼──────────────────────────────────┐
 │  omega-webgate-mac  (gate/om/*.om + ~/workspace/omega-mv/om/tls/)  │
-│  Standalone Apple Silicon Mach-O · 675.2 KB · ~2.47 MiB peak RSS   │
-│  (Optional Spark Linux AArch64 ELF parity · 523.0 KB)              │
+│  Standalone Apple Silicon Mach-O · 691.2 KB · ~2.31 MiB peak RSS   │
+│  (Optional Spark Linux AArch64 ELF parity · 527.1 KB)              │
 │  • Concurrent poll + up to 8 forked HTTPS workers (zero UI freeze) │
 │  • Native om:// routes (ZERO HTTP):                                │
 │    om://home · om://harmonia · om://shield ·                       │
@@ -42,8 +42,8 @@ Think of traditional browsers like letting every stranger on the street walk int
 - **Fail-closed integrity:** Before rendering any byte, `omega-browser` computes FIPS 180-4 SHA-256 over `frame[56 .. 56 + title_len + body_len)` in pure `.om` and constant-time compares all 32 bytes against `frame[8..40]`. Any 1-bit mismatch refuses rendering. Inside `omega-webgate-mac`, `fips_integ` verifies its own Mach-O HMAC-SHA-256 integrity tag before `codesign` signatures, and `fips_selftest` checks all cryptographic primitives before serving TLS.
 - **Everyday Native AppKit UX (Milestone 1):**
   - Up to **8 tabs** (`Cmd+T`, `Cmd+W`, `Cmd+1..8`, `+`/`×` buttons), per-tab **Back / Forward** history (`Cmd+[`, `Cmd+]`), and non-blocking `O_NONBLOCK` 60 Hz polling so slow websites never freeze tab switching or scrolling.
-  - **Smart address bar (`Cmd+L`)**: routes `om://...` and `https://...`, blocks insecure schemes (`http://`, `file://`, `javascript:`), upgrades host-like input (`aienos.com` → `https://aienos.com`), and turns plain-English queries into `lite.duckduckgo.com/lite/?q=<query>` over TLS 1.3.
-  - **Inline Find-in-Page (`Cmd+F` / `Cmd+G`)** highlighting matches with hit counts, **Typography Zoom (`Cmd+=`, `Cmd+-`, `Cmd+0`)**, **Reload (`Cmd+R`)** with `REQ_NO_CACHE`, clickable `@link` callbacks via Objective-C `libback`, and 7 1-click bookmark pills.
+  - **Smart address bar (`Cmd+L`)**: routes `om://...` and `https://...`, blocks insecure schemes (`http://`, `file://`, `javascript:`), upgrades host-like input (`aienos.com` → `https://aienos.com`), and turns plain-English queries into `lite.duckduckgo.com/lite/?q=<query>` over TLS 1.3 with direct unwrapped `https://` `@link` search results.
+  - **Inline Find-in-Page (`Cmd+F` / `Cmd+G` / `Cmd+Shift+G`)** highlighting matches above the reader view with hit counts, **Typography Zoom (`Cmd+=`, `Cmd+-`, `Cmd+0`)**, **Reload (`Cmd+R`)** with `REQ_NO_CACHE`, clickable `@link` callbacks via Objective-C `libback`, and 7 1-click bookmark pills.
   - **Background auto-start:** `sh mac/scripts/install-app.sh` installs `/Applications/Omega Browser.app` (with `AppIcon.icns`) and registers `~/Library/LaunchAgents/dev.aien.omega-webgate.plist` on `127.0.0.1:18771`.
 
 ---
@@ -54,10 +54,10 @@ Measured on Apple Silicon (`macOS 26.6.2`) and DGX Spark (`Linux aarch64`) in [d
 
 | Component | On-Disk Binary Size | Private Physical RAM (`phys_footprint` / `VmRSS`) | Resident RSS (incl. macOS shared AppKit cache) | JS Engines / Cookies |
 |---|---:|---:|---:|---:|
-| **`omega-browser`** (Apple Silicon arm64 Mach-O) | **`162.2 KB`** (`166,096 B`) | **`10.4–11.2 MB`** (`10,994,504 B`, 8-tab AppKit + live pages) | `53.3 MB` (`55,967,744 B`) | **`0` / `0`** |
-| **`omega-webgate-mac`** (Apple Silicon Mach-O + `om/tls`) | **`675.2 KB`** (`691,376 B`) | **`2.47 MiB`** (`2,588,672 B` peak RSS, live TLS + `OMEGA-MEMO`) | `2.47 MiB` | **`0` / `0`** |
-| **Combined standalone macOS stack** | **`837.4 KB`** | **`~13 MB`** | `~55.8 MB` | **`0` / `0`** |
-| **`omega-webgate`** (optional DGX Spark Linux ELF) | **`523.0 KB`** (`535,528 B`) | `SELFTEST PASS 6/6` + Spark TLS verified | — | **`0` / `0`** |
+| **`omega-browser`** (Apple Silicon arm64 Mach-O) | **`178.2 KB`** (`182,512 B`) | **`~20.8–23.5 MB`** (8-tab AppKit + RunLoop + live pages) | `~89.4–89.6 MB` | **`0` / `0`** |
+| **`omega-webgate-mac`** (Apple Silicon Mach-O + `om/tls`) | **`691.2 KB`** (`707,792 B`) | **`2.31 MiB`** (`2,424,832 B` peak RSS, live TLS + `OMEGA-MEMO`) | `2.31 MiB` | **`0` / `0`** |
+| **Combined standalone macOS stack** | **`869.4 KB`** | **`~23.1–25.8 MB`** | `~91.7–91.9 MB` | **`0` / `0`** |
+| **`omega-webgate`** (optional DGX Spark Linux ELF) | **`527.1 KB`** (`539,748 B`) | **`796 kB`** (`VmHWM` / `VmRSS` live daemon on `:18772`) | `796 kB` | **`0` / `0`** |
 | **Google Chrome** (`/Applications/Google Chrome.app`) | `2.2 GB` (`~2,200,000 KB`) | `~1,000–10,240 MB` (multi-tab Blink + V8 + GPU helpers) | Multi-GB across helpers | Full V8 + third-party cookies |
 
 ---

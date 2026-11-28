@@ -810,7 +810,7 @@ end
 rg = new uchar 128 0
 pal_p64 rg 0 ulong libptr pfds 0 mul nfds 8
 pal_p64 rg 8 nfds
-pal_p64 rg 16 ulong ms
+pal_p64 rg 16 pal_i64_u64 ms
 lr = libcall get pal_fn PF_POLL rg 0 128
 rc = pal_i32_from_rg rg
 if lt rc 0
@@ -1033,7 +1033,7 @@ end
 fn pal_waitpid_wnohang pid int to long
 st = new uchar 4 0
 rg = new uchar 128 0
-pal_p64 rg 0 ulong pid
+pal_p64 rg 0 pal_i64_u64 long pid
 pal_p64 rg 8 ulong libptr st 0 4
 pal_p64 rg 16 1
 lr = libcall get pal_fn PF_WAITPID rg 0 128
@@ -1042,14 +1042,14 @@ end
 
 fn pal_exit code int to void
 rg = new uchar 128 0
-pal_p64 rg 0 ulong code
+pal_p64 rg 0 pal_i64_u64 long code
 lr = libcall get pal_fn PF_EXIT rg 0 128
 end
 
 fn pal_kill pid int sig int to long
 rg = new uchar 128 0
-pal_p64 rg 0 ulong pid
-pal_p64 rg 8 ulong sig
+pal_p64 rg 0 pal_i64_u64 long pid
+pal_p64 rg 8 pal_i64_u64 long sig
 lr = libcall get pal_fn PF_KILL rg 0 128
 ret pal_i32_from_rg rg
 end

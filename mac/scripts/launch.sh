@@ -12,12 +12,12 @@ if [ ! -x "$BIN" ]; then
   sh "$ROOT_DIR/mac/scripts/build.sh" --local
 fi
 
-if ! lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+if ! /usr/sbin/lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   if [ -x "$GATE" ]; then
     echo "[omega-browser] auto-starting standalone pure-OM-2 omega-webgate-mac on 127.0.0.1:$PORT..."
     nohup "$GATE" serve "$PORT" >/tmp/omega-webgate-mac.log 2>&1 </dev/null &
     for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
-      if lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
+      if /usr/sbin/lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
         break
       fi
       sleep 0.2
