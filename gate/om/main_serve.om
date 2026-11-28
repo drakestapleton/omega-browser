@@ -142,6 +142,16 @@ end
 ret eq done n
 end
 
+fn wm_is_retry r long to bool
+if eq r neg long 11
+ret true
+end
+if eq r neg long 4
+ret true
+end
+ret false
+end
+
 fn wm_send_resp fd int to void
 rlen = get wg_u64 U_RESPLEN
 if or eq rlen 0 gt rlen WG_MAX_RESP
@@ -163,7 +173,7 @@ put sb i get wg_resp add sent i
 end
 r = pal_send fd sb 0 ch 0
 if lt r 0
-if or eq r neg long 11 eq r neg long 4
+if wm_is_retry r
 continue
 end
 ret
@@ -193,8 +203,7 @@ fn wm_recv_exact fd int dst_is_req ulong off ulong need ulong to bool
 got = ulong 0
 rb = new uchar 1040 0
 while lt got need bound 64
-w = pal_waitio fd 1 1000000000
-if le w 0
+if le pal_waitio fd 1 1000000000 0
 ret false
 end
 remb = sub need got
@@ -203,7 +212,7 @@ remb = 1040
 end
 r = pal_recv fd rb 0 remb 0
 if lt r 0
-if or eq r neg long 11 eq r neg long 4
+if wm_is_retry r
 continue
 end
 ret false
@@ -327,15 +336,7 @@ end
 ret fd
 end
 
-fn wm_child_send_pipe wfd int st view uchar * to void
-sb = new uchar 16384 0
-hdr = new uchar 88 0
-wg_https_fetch st
-rlen = get wg_u64 U_RESPLEN
-if or lt rlen WG_HDR_RSP gt rlen WG_MAX_RESP
-wm_build_err OMN_TLS_ERR wm_fail_msg
-rlen = get wg_u64 U_RESPLEN
-end
+fn wm_pack_pipe_hdr hdr edit uchar 88 rlen ulong to void
 wm_put_u64le hdr 0 get wg_u64 U_STATUS
 wm_put_u64le hdr 8 get wg_u64 U_HTTP_ST
 wm_put_u64le hdr 16 get wg_u64 U_RAW_BYTES
@@ -345,11 +346,16 @@ wm_put_u64le hdr 40 get wg_u64 U_TLEN
 wm_put_u64le hdr 48 get wg_u64 U_BLEN
 wm_put_u64le hdr 56 get wg_u64 U_FLAGS
 wm_put_u64le hdr 64 rlen
-ipp = or or get wg_u64 U_IP0 shl get wg_u64 U_IP1 8 or shl get wg_u64 U_IP2 16 shl get wg_u64 U_IP3 24
+ipp = get wg_u64 U_IP0
+ipp = or ipp shl get wg_u64 U_IP1 8
+ipp = or ipp shl get wg_u64 U_IP2 16
+ipp = or ipp shl get wg_u64 U_IP3 24
 wm_put_u64le hdr 72 ipp
 wm_put_u64le hdr 80 get wg_u64 U_ROUTE
-ok1 = wm_write_all wfd hdr WM_META_SZ
-if ok1
+end
+
+fn wm_write_resp_pipe wfd int rlen ulong to void
+sb = new uchar 16384 0
 sent = ulong 0
 while lt sent rlen bound 16
 ch = sub rlen sent
@@ -366,67 +372,60 @@ end
 sent = add sent ulong w
 end
 end
+
+fn wm_send_meta_pipe wfd int rlen ulong to bool
+hdr = new uchar 88 0
+wm_pack_pipe_hdr hdr rlen
+ret wm_write_all wfd hdr WM_META_SZ
+end
+
+fn wm_child_send_pipe wfd int st view uchar * to void
+wg_https_fetch st
+rlen = get wg_u64 U_RESPLEN
+if or lt rlen WG_HDR_RSP gt rlen WG_MAX_RESP
+wm_build_err OMN_TLS_ERR wm_fail_msg
+rlen = get wg_u64 U_RESPLEN
+end
+if wm_send_meta_pipe wfd rlen
+wm_write_resp_pipe wfd rlen
+end
 c = pal_close wfd
 end
 
-fn wm_finish_worker slot ulong is_tmo bool to void
-mh = new uchar 88 0
-pid = int get wm_w_pid slot
-rfd = int get wm_w_rfd slot
-cfd = int get wm_w_cfd slot
-c1 = pal_close rfd
-if is_tmo
-k = pal_kill pid 9
-end
-wp = pal_waitpid_wnohang pid
-got = get wm_w_got slot
-bbase = mul slot WM_PF_SZ
-ubase = mul slot WG_MAX_URL
-ul = get wm_w_ulen slot
-put wg_u64 U_ULEN ul
-for i ulong ul bound 1024
-put wg_url i get wm_w_url add ubase i
-end
-put wg_u64 U_RFLAGS get wm_w_rfl slot
-wg_sha256_url
-ok = false
-if and not is_tmo ge got add WM_META_SZ WG_HDR_RSP
-for i ulong 88
-put mh i get wm_w_buf add bbase i
-end
-st_v = wm_get_u64le mh 0
-hst_v = wm_get_u64le mh 8
-raw_v = wm_get_u64le mh 16
-trk_v = wm_get_u64le mh 24
-scr_v = wm_get_u64le mh 32
-tl_v = wm_get_u64le mh 40
-bl_v = wm_get_u64le mh 48
-fl_v = wm_get_u64le mh 56
-rlen = wm_get_u64le mh 64
-ipp = wm_get_u64le mh 72
-rt_v = wm_get_u64le mh 80
-if and ge rlen WG_HDR_RSP and le rlen WG_MAX_RESP eq add WM_META_SZ rlen got
+fn wm_copy_worker_resp slot ulong rlen ulong to void
+dbase = add mul slot WM_PF_SZ WM_META_SZ
 for i ulong rlen bound 66560
-put wg_resp i get wm_w_buf add add bbase WM_META_SZ i
+put wg_resp i get wm_w_buf add dbase i
 end
-put wg_u64 U_STATUS st_v
-put wg_u64 U_HTTP_ST hst_v
-put wg_u64 U_RAW_BYTES raw_v
-put wg_u64 U_TRACKERS trk_v
-put wg_u64 U_SCRIPTS scr_v
-put wg_u64 U_TLEN tl_v
-put wg_u64 U_BLEN bl_v
-put wg_u64 U_FLAGS fl_v
+end
+
+fn wm_unpack_worker_meta mh view uchar 88 rlen ulong to void
+ipp = wm_get_u64le mh 72
+put wg_u64 U_STATUS wm_get_u64le mh 0
+put wg_u64 U_HTTP_ST wm_get_u64le mh 8
+put wg_u64 U_RAW_BYTES wm_get_u64le mh 16
+put wg_u64 U_TRACKERS wm_get_u64le mh 24
+put wg_u64 U_SCRIPTS wm_get_u64le mh 32
+put wg_u64 U_TLEN wm_get_u64le mh 40
+put wg_u64 U_BLEN wm_get_u64le mh 48
+put wg_u64 U_FLAGS wm_get_u64le mh 56
 put wg_u64 U_RESPLEN rlen
-put wg_u64 U_ROUTE rt_v
+put wg_u64 U_ROUTE wm_get_u64le mh 80
 put wg_u64 U_IP0 and ipp 255
 put wg_u64 U_IP1 and shr ipp 8 255
 put wg_u64 U_IP2 and shr ipp 16 255
 put wg_u64 U_IP3 and shr ipp 24 255
-if wg_verify_resp_sha256
-ok = true
-wg_stat_inc ST_SCRIPTS scr_v
-wg_stat_inc ST_TRACKERS trk_v
+end
+
+fn wm_unpack_worker_resp slot ulong mh view uchar 88 rlen ulong to bool
+wm_copy_worker_resp slot rlen
+wm_unpack_worker_meta mh rlen
+if not wg_verify_resp_sha256
+ret false
+end
+st_v = get wg_u64 U_STATUS
+wg_stat_inc ST_SCRIPTS get wg_u64 U_SCRIPTS
+wg_stat_inc ST_TRACKERS get wg_u64 U_TRACKERS
 if eq st_v OMN_OK
 wg_stat_inc ST_CACHE_MISSES 1
 wg_stat_inc ST_TLS_OK 1
@@ -440,8 +439,59 @@ wg_stat_inc ST_TLS_ERRS 1
 wg_wos_record OMN_TLS_ERR 1
 end
 end
+ret true
 end
+
+fn wm_restore_worker_url slot ulong to void
+ubase = mul slot WG_MAX_URL
+ul = get wm_w_ulen slot
+put wg_u64 U_ULEN ul
+for i ulong ul bound 1024
+put wg_url i get wm_w_url add ubase i
 end
+put wg_u64 U_RFLAGS get wm_w_rfl slot
+wg_sha256_url
+ret
+end
+
+fn wm_reap_worker slot ulong is_tmo bool to void
+pid = int get wm_w_pid slot
+rfd = int get wm_w_rfd slot
+c1 = pal_close rfd
+if is_tmo
+k = pal_kill pid 9
+end
+wp = pal_waitpid_wnohang pid
+wm_restore_worker_url slot
+ret
+end
+
+fn wm_try_finish_ok slot ulong got ulong to bool
+mh = new uchar 88 0
+if lt got add WM_META_SZ WG_HDR_RSP
+ret false
+end
+bbase = mul slot WM_PF_SZ
+for i ulong 88
+put mh i get wm_w_buf add bbase i
+end
+rlen = wm_get_u64le mh 64
+if or lt rlen WG_HDR_RSP gt rlen WG_MAX_RESP
+ret false
+end
+if ne add WM_META_SZ rlen got
+ret false
+end
+ret wm_unpack_worker_resp slot mh rlen
+end
+
+fn wm_finish_worker slot ulong is_tmo bool to void
+cfd = int get wm_w_cfd slot
+got = get wm_w_got slot
+wm_reap_worker slot is_tmo
+ok = false
+if not is_tmo
+ok = wm_try_finish_ok slot got
 end
 if not ok
 wg_stat_inc ST_TLS_ERRS 1
@@ -470,8 +520,72 @@ end
 ret WM_MAX_W
 end
 
-fn wm_accept_and_handle lfd int st view uchar * to void
+fn wm_sync_https cfd int st view uchar * to void
+wg_stat_inc ST_REQS 1
+wg_https_fetch st
+wm_send_resp cfd
+x = pal_close cfd
+end
+
+fn wm_child_close_fds lfd int rfd int cfd int to void
+c_l = pal_close lfd
+c_r = pal_close rfd
+c_c = pal_close cfd
+for j ulong WM_MAX_W
+if ne get wm_w_act j 0
+jr = pal_close int get wm_w_rfd j
+jc = pal_close int get wm_w_cfd j
+end
+end
+end
+
+fn wm_record_worker slot ulong pid long rfd int cfd int to void
+put wm_w_act slot 1
+put wm_w_pid slot pid
+put wm_w_rfd slot long rfd
+put wm_w_cfd slot long cfd
+put wm_w_start slot pal_monons
+put wm_w_got slot 0
+put wm_w_rfl slot get wg_u64 U_RFLAGS
+ul = get wg_u64 U_ULEN
+put wm_w_ulen slot ul
+ubase = mul slot WG_MAX_URL
+for i ulong ul bound 1024
+put wm_w_url add ubase i get wg_url i
+end
+end
+
+fn wm_spawn_https lfd int cfd int st view uchar * to void
 pfd = new uchar 8 0
+slot = wm_free_worker_slot
+if ge slot WM_MAX_W
+wm_sync_https cfd st
+ret
+end
+if lt pal_pipe pfd 0
+wm_sync_https cfd st
+ret
+end
+rfd = int wm_get_u32le pfd 0
+wfd = int wm_get_u32le pfd 4
+pid = pal_fork
+if lt pid 0
+c1 = pal_close rfd
+c2 = pal_close wfd
+wm_sync_https cfd st
+ret
+end
+if eq pid 0
+wm_child_close_fds lfd rfd cfd
+wm_child_send_pipe wfd st
+pal_exit 0
+end
+wg_stat_inc ST_REQS 1
+cw = pal_close wfd
+wm_record_worker slot pid rfd cfd
+end
+
+fn wm_accept_and_handle lfd int st view uchar * to void
 cfd = pal_accept lfd 0
 if lt cfd 0
 ret
@@ -516,61 +630,16 @@ wm_send_resp int cfd
 wm_drain_close int cfd
 ret
 end
-slot = wm_free_worker_slot
-if ge slot WM_MAX_W
-wg_stat_inc ST_REQS 1
-wg_https_fetch st
-wm_send_resp int cfd
-x = pal_close int cfd
-ret
+wm_spawn_https lfd int cfd st
 end
-if lt pal_pipe pfd 0
-wg_stat_inc ST_REQS 1
-wg_https_fetch st
-wm_send_resp int cfd
-x = pal_close int cfd
-ret
+
+fn wm_append_pipe_bytes slot ulong pb view uchar 16384 rn ulong to void
+got = get wm_w_got slot
+off = add mul slot WM_PF_SZ got
+for i ulong rn bound 16384
+put wm_w_buf add off i get pb i
 end
-rfd = int wm_get_u32le pfd 0
-wfd = int wm_get_u32le pfd 4
-pid = pal_fork
-if lt pid 0
-c1 = pal_close rfd
-c2 = pal_close wfd
-wg_stat_inc ST_REQS 1
-wg_https_fetch st
-wm_send_resp int cfd
-x = pal_close int cfd
-ret
-end
-if eq pid 0
-c_l = pal_close lfd
-c_r = pal_close rfd
-c_c = pal_close int cfd
-for j ulong WM_MAX_W
-if ne get wm_w_act j 0
-jr = pal_close int get wm_w_rfd j
-jc = pal_close int get wm_w_cfd j
-end
-end
-wm_child_send_pipe wfd st
-pal_exit 0
-end
-wg_stat_inc ST_REQS 1
-cw = pal_close wfd
-put wm_w_act slot 1
-put wm_w_pid slot pid
-put wm_w_rfd slot long rfd
-put wm_w_cfd slot long cfd
-put wm_w_start slot pal_monons
-put wm_w_got slot 0
-put wm_w_rfl slot get wg_u64 U_RFLAGS
-ul = get wg_u64 U_ULEN
-put wm_w_ulen slot ul
-ubase = mul slot WG_MAX_URL
-for i ulong ul bound 1024
-put wm_w_url add ubase i get wg_url i
-end
+put wm_w_got slot add got rn
 end
 
 fn wm_step_worker_pipe slot ulong rev ulong to void
@@ -580,7 +649,6 @@ ret
 end
 rfd = int get wm_w_rfd slot
 got = get wm_w_got slot
-bbase = mul slot WM_PF_SZ
 if ge got WM_PF_SZ
 wm_finish_worker slot false
 ret
@@ -595,17 +663,13 @@ wm_finish_worker slot false
 ret
 end
 if lt r 0
-if or eq r neg long 11 eq r neg long 4
+if wm_is_retry r
 ret
 end
 wm_finish_worker slot false
 ret
 end
-rn = ulong r
-for i ulong rn bound 16384
-put wm_w_buf add add bbase got i get pb i
-end
-put wm_w_got slot add got rn
+wm_append_pipe_bytes slot pb ulong r
 end
 
 fn wm_init_pool to void
@@ -639,13 +703,7 @@ end
 ret 0
 end
 
-fn wm_serve_loop lfd int port ulong st view uchar * to int
-pfds = new uchar 72 0
-wm_init_pool
-wg_out_bytes wm_listen
-wg_out_u64 port
-wg_out_bytes wm_ready
-for req_i ulong 1000000000 bound 1000000000
+fn wm_build_pollfds lfd int pfds edit uchar 72 to ulong
 nf = ulong 1
 wm_put_u32le pfds 0 ulong lfd
 put pfds 4 1
@@ -653,7 +711,6 @@ put pfds 5 0
 put pfds 6 0
 put pfds 7 0
 put wm_pidx 0 255
-active = ulong 0
 for s ulong WM_MAX_W
 if ne get wm_w_act s 0
 po = mul nf 8
@@ -664,20 +721,15 @@ put pfds add po 6 0
 put pfds add po 7 0
 put wm_pidx nf s
 nf = add nf 1
-active = add active 1
 end
 end
-tmo = long 1000
-if gt active 0
-tmo = 200
+ret nf
 end
-pr = pal_poll_fd pfds nf tmo
-if gt pr 0
-lrev = or ulong get pfds 6 shl ulong get pfds 7 8
-if ne and lrev 1 0
-wm_accept_and_handle lfd st
+
+fn wm_step_pollfds pfds view uchar 72 nf ulong to void
+if le nf 1
+ret
 end
-if gt nf 1
 idx = ulong 1
 while lt idx nf bound 9
 po = mul idx 8
@@ -691,7 +743,8 @@ end
 idx = add idx 1
 end
 end
-end
+
+fn wm_reap_timeouts to void
 now = pal_monons
 for s ulong WM_MAX_W
 if ne get wm_w_act s 0
@@ -701,6 +754,29 @@ wm_finish_worker s true
 end
 end
 end
+end
+
+fn wm_serve_loop lfd int port ulong st view uchar * to int
+pfds = new uchar 72 0
+wm_init_pool
+wg_out_bytes wm_listen
+wg_out_u64 port
+wg_out_bytes wm_ready
+for req_i ulong 1000000000 bound 1000000000
+nf = wm_build_pollfds lfd pfds
+tmo = long 1000
+if gt nf 1
+tmo = 200
+end
+pr = pal_poll_fd pfds nf tmo
+if gt pr 0
+lrev = or ulong get pfds 6 shl ulong get pfds 7 8
+if ne and lrev 1 0
+wm_accept_and_handle lfd st
+end
+wm_step_pollfds pfds nf
+end
+wm_reap_timeouts
 end
 x = pal_close lfd
 ret 0

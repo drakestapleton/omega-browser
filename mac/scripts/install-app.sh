@@ -27,6 +27,7 @@ mkdir -p "$BUNDLE/Contents/MacOS" "$BUNDLE/Contents/Resources"
 cp "$BROWSER_BIN" "$BUNDLE/Contents/MacOS/omega-browser"
 cp "$GATE_BIN" "$BUNDLE/Contents/MacOS/omega-webgate-mac"
 chmod +x "$BUNDLE/Contents/MacOS/omega-browser" "$BUNDLE/Contents/MacOS/omega-webgate-mac"
+python3 "$ROOT_DIR/mac/scripts/make_icns.py" "$BUNDLE/Contents/Resources/AppIcon.icns"
 
 cat > "$BUNDLE/Contents/MacOS/launcher" <<'EOF'
 #!/bin/sh
@@ -58,6 +59,8 @@ cat > "$BUNDLE/Contents/Info.plist" <<'EOF'
   <string>Omega Browser</string>
   <key>CFBundleExecutable</key>
   <string>launcher</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundleIdentifier</key>
   <string>dev.aien.omega-browser</string>
   <key>CFBundleInfoDictionaryVersion</key>

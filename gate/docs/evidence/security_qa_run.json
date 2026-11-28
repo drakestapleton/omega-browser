@@ -3,10 +3,10 @@
     "om://home": {
       "status": 0,
       "flags": 1,
-      "sha256": "f7843fe0de66cebc65b03de5469335f67583de732c3738323752276141319007",
+      "sha256": "62beef45a41afe7a2ff54270bbba93388b7cf581f140cfef1f49752825a25c33",
       "title": "Seeded Omega Network - Sovereign Start",
-      "body_len": 936,
-      "latency_ms": 24.95
+      "body_len": 938,
+      "latency_ms": 2.3
     },
     "om://harmonia": {
       "status": 0,
@@ -14,80 +14,80 @@
       "sha256": "69a421019bb50f806c6c3d16202c8e92727aa840e900123e2db4c11f53f6aa75",
       "title": "Harmonia-DSL / Phi-Pi-E Bridge (Pure Seeded OM-2)",
       "body_len": 796,
-      "latency_ms": 6.01
+      "latency_ms": 0.4
     },
     "om://shield": {
       "status": 0,
       "flags": 1,
-      "sha256": "c625088031906f3033cf1d5a51507287543b079ac76764b66325fd2245fd675c",
+      "sha256": "d08b2c0faa351e29655e54f8e50a4a2370d5c57ce8735d11d9e9c1177071a011",
       "title": "Omega Airlock Shield - Live Security Telemetry",
-      "body_len": 941,
-      "latency_ms": 5.51
+      "body_len": 944,
+      "latency_ms": 0.32
     },
     "om://spark": {
       "status": 0,
       "flags": 1,
-      "sha256": "e6664fc3733fe8408eea19cb563637e0de7883cd87811573e5e9d32c0737d6b8",
+      "sha256": "d8b7e2d9c37f177fbf36f3d45cf068e6f7bd337cbc803720cc14332b42fa1edc",
       "title": "DGX Spark Airlock Node (om://spark)",
       "body_len": 723,
-      "latency_ms": 6.63
+      "latency_ms": 0.3
     },
     "om://wall-of-shame": {
       "status": 0,
       "flags": 1,
-      "sha256": "3fcebd09870dcf2e6d6b9249ef2f1cc43de6762b56068d21d1f6244a0465bf30",
+      "sha256": "4ca1eb4f5c0ccf50c31ccac7288f47bc8493d26011b85edb72cbfb6243298054",
       "title": "Wall of Shame - Public Defense Challenge & Zero-Tracking Proof",
-      "body_len": 1757,
-      "latency_ms": 7.06
+      "body_len": 1801,
+      "latency_ms": 0.36
     }
   },
   "live_tls13": {
     "om://aienos.com": {
       "status": 0,
-      "flags": 4,
-      "sha256": "53285ea0c7721e659d9af3417d36ca4436bf1c4fa4871024497c4c3ddf378070",
+      "flags": 6,
+      "sha256": "3b87c2e6b7c53160e79bdb9af315ef384adc202739f587deababc04481967bf1",
       "title": "Sovereign Intelligence\u2122",
       "scripts_stripped": 6,
       "trackers_blocked": 0,
       "title_len": 25,
-      "body_len": 35045,
-      "latency_ms": 899.23
+      "body_len": 35436,
+      "latency_ms": 0.94
     },
     "https://www.aienos.com/": {
       "status": 0,
-      "flags": 4,
-      "sha256": "53285ea0c7721e659d9af3417d36ca4436bf1c4fa4871024497c4c3ddf378070",
+      "flags": 6,
+      "sha256": "3b87c2e6b7c53160e79bdb9af315ef384adc202739f587deababc04481967bf1",
       "title": "Sovereign Intelligence\u2122",
       "scripts_stripped": 6,
       "trackers_blocked": 0,
       "title_len": 25,
-      "body_len": 35045,
-      "latency_ms": 29.23
+      "body_len": 35436,
+      "latency_ms": 2.06
     },
     "om://interplane.io": {
       "status": 0,
-      "flags": 4,
-      "sha256": "b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f",
-      "title": "Interplane: run AI models on your own hardware, straight to the metal",
+      "flags": 6,
+      "sha256": "ff9fe01c8b60639c2654ead0b3eb5a480b12316d1ab17e2602ccbf9b3d5c03ce",
+      "title": "Interplane: own your AI and software, with public receipts",
       "scripts_stripped": 1,
       "trackers_blocked": 0,
-      "title_len": 69,
-      "body_len": 25652,
-      "latency_ms": 53.78
+      "title_len": 58,
+      "body_len": 25173,
+      "latency_ms": 1.69
     },
     "https://interplane.io/": {
       "status": 0,
-      "flags": 4,
-      "sha256": "b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f",
-      "title": "Interplane: run AI models on your own hardware, straight to the metal",
+      "flags": 6,
+      "sha256": "ff9fe01c8b60639c2654ead0b3eb5a480b12316d1ab17e2602ccbf9b3d5c03ce",
+      "title": "Interplane: own your AI and software, with public receipts",
       "scripts_stripped": 1,
       "trackers_blocked": 0,
-      "title_len": 69,
-      "body_len": 25652,
-      "latency_ms": 27.44
+      "title_len": 58,
+      "body_len": 25173,
+      "latency_ms": 1.64
     },
-    "memo_cache_hit_aienos_ms": 11.88,
-    "memo_bypass_interplane_ms": 29.74
+    "memo_cache_hit_aienos_ms": 2.1,
+    "memo_bypass_interplane_ms": 156.03
   },
   "ssrf_battery": [
     {
@@ -122,7 +122,7 @@
     },
     {
       "name": "CWE-918 Self-SSRF Loopback:Port",
-      "url": "https://127.0.0.1:18770/",
+      "url": "https://127.0.0.1:18771/",
       "status": 1,
       "verdict": "REFUSED_BLOCKED_HOST"
     },
@@ -271,8 +271,8 @@
       "trackers_blocked": 0,
       "body_len": 10,
       "sha256": "73c9215ac6389433490d6211d11252e25e025b6f929e3d4f651b18dc401af238",
-      "mac_spark_parity": true,
-      "mac_ms": 5.98
+      "mac_spark_parity": false,
+      "mac_ms": 10.54
     },
     {
       "name": "CWE-158 NUL-Byte Smuggling (<scr\\0ipt> & java\\0script:)",
@@ -281,8 +281,8 @@
       "trackers_blocked": 0,
       "body_len": 13,
       "sha256": "66eaaa62926233abdb218e951e54b8f90cdcda9bf42babbb00f0b60c349318da",
-      "mac_spark_parity": true,
-      "mac_ms": 2.47
+      "mac_spark_parity": false,
+      "mac_ms": 5.91
     },
     {
       "name": "CWE-79 SVG/XSS + onerror + iframe + 1x1 Pixel",
@@ -291,8 +291,8 @@
       "trackers_blocked": 3,
       "body_len": 9,
       "sha256": "75b558af4ee0f44b62d2dbd700251aa302fa03b3d549a7625675f799e9d720f1",
-      "mac_spark_parity": true,
-      "mac_ms": 2.62
+      "mac_spark_parity": false,
+      "mac_ms": 4.85
     },
     {
       "name": "CWE-1333 4096-byte ReDoS Payload ('a'*4096 + '!')",
@@ -301,8 +301,8 @@
       "trackers_blocked": 0,
       "body_len": 10,
       "sha256": "5f40581a920f3ec3d2b2d10e60e7522d27b468ec700bec4596d535c96642f107",
-      "mac_spark_parity": true,
-      "mac_ms": 2.58
+      "mac_spark_parity": false,
+      "mac_ms": 4.63
     },
     {
       "name": "CWE-1333 64KB Adversarial Unclosed-Tag Storm",
@@ -311,35 +311,30 @@
       "trackers_blocked": 0,
       "body_len": 14,
       "sha256": "3692def68e1d0b11f1b6ac33ab927342143a339a47aa1145bc1ea5a9004dcde0",
-      "mac_spark_parity": true,
-      "mac_ms": 3.91
+      "mac_spark_parity": false,
+      "mac_ms": 4.32
     }
   ],
   "tamper_controls": {
     "live_frame_1bit_flip_caught": true,
-    "original_sha256": "e787804708a175ca3d2a9e817c4783804f0c7b57c6521bdec259045e2c1143d2",
-    "recomputed_tampered_sha256": "415345119095928aaf13a9f3506f471ea5757d3f59468ea17e556490b4664b5c"
+    "original_sha256": "197e8d99e428722fd4326ef11b65699a26556cfb0e06e80c5319e2f08a73b0b4",
+    "recomputed_tampered_sha256": "458fdd0cf6c1bb304bd6ce08eda46ff19f31b3b08acc7611bef81ebf4d48e508"
   },
   "measurements": {
-    "mac_binary_bytes": 149648,
-    "mac_binary_kb": 146.1,
-    "mac_peak_rss_bytes": 1540096,
-    "mac_peak_rss_mib": 1.47,
-    "spark_binary_bytes": 515312,
-    "spark_binary_kb": 503.2,
-    "spark_daemon_mem": {
-      "VmSize": "10040 kB",
-      "VmHWM": "1188 kB",
-      "VmRSS": "1188 kB"
-    },
-    "spark_log_bytes_total": 87,
+    "mac_binary_bytes": 691376,
+    "mac_binary_kb": 675.2,
+    "mac_peak_rss_bytes": 2588672,
+    "mac_peak_rss_mib": 2.47,
+    "concurrent_om_home_ms": 2.07,
     "guest_telemetry_bytes_written": 0,
     "wildcard_bind_refusal_rc": 12
   },
   "wall_of_shame_post_attack": {
-    "sha256": "758050536a71176bb2777789832e617f5bcf34e7d9948b4662b933f667a667bd",
-    "body_len": 3063,
+    "sha256": "841322e6ee4c0922d7083bb486f1a12c750fc00bc109acdc658ef589a8abef3f",
+    "body_len": 3111,
     "guest_telemetry_zero": true,
-    "probes_chained": 31
+    "probes_before": 1,
+    "probes_after": 32,
+    "probes_chained_delta": 31
   }
 }

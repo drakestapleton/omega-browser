@@ -1,8 +1,8 @@
 # OMNET1 — Seeded Omega Network Binary Protocol Specification
 
 Version: `1` (`OMN1`)
-Default Local Endpoint: `127.0.0.1:18770` (TCP loopback ONLY; wildcard `0.0.0.0` bind is strictly refused)
-Airlock Rule: **Zero HTTP inside the browser.** `omega-browser` speaks ONLY `OMNET1` binary frames over TCP `127.0.0.1:18770` to `omega-webgate`. All legacy WWW TLS 1.3 fetching, SSRF IP filtering, HTML distillation, script/tracker stripping, FIPS 180-4 SHA-256 attestation, and `OMEGA-MEMO` caching occur inside `omega-webgate`.
+Default Local Endpoint: `127.0.0.1:18771` (TCP loopback ONLY; configurable via `OMEGA_WEBGATE_PORT`; wildcard `0.0.0.0` bind is strictly refused)
+Airlock Rule: **Zero HTTP inside the browser.** `omega-browser` speaks ONLY `OMNET1` binary frames over TCP `127.0.0.1:18771` to `omega-webgate-mac` (standalone Apple Silicon Mach-O) or `omega-webgate` (optional Spark `--spark` tunnel). All legacy WWW TLS 1.3 fetching, SSRF IP filtering, HTML distillation, script/tracker stripping, FIPS 180-4 SHA-256 attestation, and `OMEGA-MEMO` caching occur inside `omega-webgate`.
 
 ---
 

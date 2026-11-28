@@ -1,6 +1,8 @@
-e3d95f66ede959b299350a05e6dc5a6bbc86a76dc867afeb1b97fa16aacd7973  ../../../bin/omega-browser
-1aee3b8042ea646f231f6adc889c1e710464125c8afaf8ed3c955373d0b672f9  ../../om/omega_browser.om
-a4f75f86adb06879ce26e29361f6a9cb3a2d45e06b11ccf67566a77115b84c23  ../../scripts/build.sh
-f7db0e66ddcc8ef4dfd83adfb6e1cfe492094aadc4ff22837771328bfcfe4302  ../../scripts/launch.sh
-c0cc488137c4cfc288c29544852436648fd5ff96720d8d85b582534b5c47e637  RECEIPT.md
-c497ed5a46633bd7638c9c3754a142bbae1a655049f8d27598023c5093d226c9  ../../../README.md
+9172406abaeeb3d1016499f6f59589dfac01265dd33ea0a73007c930978a9235  ../../../bin/omega-browser
+d27652c3c0179f54b388138f13c29b0e8d13732dbe3846bc0e01ee60481351a8  ../../om/omega_browser.om
+08b1240d3eb899539d649ff887c0c5f614dd064f0e4c770d55beb022b2e9bd9e  ../../scripts/build.sh
+de95f44880bcf759abf992893fe9109c946b1b43fa8dc70911d0282a0ec118e9  ../../scripts/install-app.sh
+0d4d71b705c4893b80abbc8bc7edd936d1cdf2336e63739de490f3a4274b789a  ../../scripts/launch.sh
+343a2e9f34135223bdccf6b1e312578a2212fe5a6082e2992870bb500c4c6e6a  ../../scripts/make_icns.py
+f0c7e649b4592dbe6fe5ec21426b97ce3a4e98bd8deacafd5ca87e757d467681  RECEIPT.md
+d6fb8b8daaa148c1e18ca3fa6238e940c88491eef1a889a94bc2a3f9433029d7  ../../../README.md

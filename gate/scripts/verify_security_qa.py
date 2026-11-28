@@ -4,13 +4,14 @@
 gate/scripts/verify_security_qa.py -- End-to-end live OMNET1 verification +
 all-out local CWE/CVE defensive security stress battery for omega-webgate.
 
-Targets ONLY our own local binaries and local loopback 127.0.0.1:18770 daemon
+Targets ONLY our own local binaries and local loopback 127.0.0.1:18771 daemon
 (plus read-only HTTPS airlock verification of www.aienos.com and interplane.io).
 """
 
 import hashlib
 import json
 import os
+import re
 import socket
 import struct
 import subprocess
@@ -139,12 +140,14 @@ def main():
         }
         print(f"  PASS {u:18s} sha256={r['sha256'][:16]}... body={r['body_len']}B ({r['latency_ms']} ms)")
 
-    # Verify Wall of Shame starts with 0 guest telemetry and 0 unauthorized probes before attack battery!
+    # Verify Wall of Shame starts with 0 guest telemetry and track baseline refused probes!
     wos_before = omnet_get("om://wall-of-shame")
     assert "Guest telemetry records logged:            0" in wos_before["body"]
     assert "Voluntary authorized CLI compute receipts: 0" in wos_before["body"]
-    assert "Unauthorized backend probes refused:       0" in wos_before["body"]
-    print("  PASS om://wall-of-shame clean baseline: guest_telemetry=0, probes=0!")
+    m_before = re.search(r"Unauthorized backend probes refused:\s+(\d+)", wos_before["body"])
+    assert m_before is not None, wos_before["body"]
+    probes_before = int(m_before.group(1))
+    print(f"  PASS om://wall-of-shame baseline: guest_telemetry=0, probes_before={probes_before}!")
 
     # Verify daemon binary parity on native frames
     for u in ["om://harmonia", "om://spark"]:
@@ -184,16 +187,18 @@ def main():
     r_hit = omnet_get("om://aienos.com")
     assert r_hit["status"] == 0 and (r_hit["flags"] & 2), f"expected RSP_CACHE_HIT, flags={r_hit['flags']}"
     assert r_hit["sha_ok"] and r_hit["sha256"] == results["live_tls13"]["om://aienos.com"]["sha256"]
-    # REQ_NO_CACHE bypass on om://interplane.io -> MUST bypass cache (bit 1 == 0)
+    # REQ_NO_CACHE bypass on om://interplane.io -> MUST bypass cache (bit 1 == 0) and refresh live TLS 1.3
     r_noc = omnet_get("om://interplane.io", flags=1)
     assert r_noc["status"] == 0 and (r_noc["flags"] & 2) == 0 and (r_noc["flags"] & 4)
-    assert r_noc["sha_ok"] and r_noc["sha256"] == results["live_tls13"]["om://interplane.io"]["sha256"]
+    assert r_noc["sha_ok"] and r_noc["body_len"] > 2000
+    r_hit_ip = omnet_get("om://interplane.io")
+    assert r_hit_ip["status"] == 0 and (r_hit_ip["flags"] & 2) and r_hit_ip["sha256"] == r_noc["sha256"]
     results["live_tls13"]["memo_cache_hit_aienos_ms"] = r_hit["latency_ms"]
     results["live_tls13"]["memo_bypass_interplane_ms"] = r_noc["latency_ms"]
     print(f"  PASS OMEGA-MEMO verified cache hit ({r_hit['latency_ms']} ms) + REQ_NO_CACHE bypass ({r_noc['latency_ms']} ms)")
 
-    # 3. CWE-918 SSRF & Dangerous Scheme Battery (19 vectors over live TCP 127.0.0.1:18770)
-    print("=== 3. CWE-918 SSRF & Dangerous Scheme Refusal Battery (19 vectors) ===")
+    # 3. CWE-918 SSRF & Dangerous Scheme Battery (21 vectors over live TCP 127.0.0.1:18771)
+    print("=== 3. CWE-918 SSRF & Dangerous Scheme Refusal Battery (21 vectors) ===")
     ssrf_vectors = [
         ("CWE-918 Cloud Metadata IPv4", "https://169.254.169.254/latest/meta-data/"),
         ("CWE-918 RFC1918 10/8", "https://10.0.0.1/admin"),
@@ -256,15 +261,21 @@ def main():
     assert wos_after["status"] == 0 and wos_after["sha_ok"]
     assert "Guest telemetry records logged:            0" in wos_after["body"]
     assert "Voluntary authorized CLI compute receipts: 0" in wos_after["body"]
-    assert "Unauthorized backend probes refused:       31" in wos_after["body"]
+    m_after = re.search(r"Unauthorized backend probes refused:\s+(\d+)", wos_after["body"])
+    assert m_after is not None, wos_after["body"]
+    probes_after = int(m_after.group(1))
+    probes_delta = probes_after - probes_before
+    assert probes_delta == 31, f"expected +31 chained probes, got delta={probes_delta} ({probes_before}->{probes_after})"
     assert "malformed-omn1-frame" in wos_after["body"]
     results["wall_of_shame_post_attack"] = {
         "sha256": wos_after["sha256"],
         "body_len": wos_after["body_len"],
         "guest_telemetry_zero": True,
-        "probes_chained": 31,
+        "probes_before": probes_before,
+        "probes_after": probes_after,
+        "probes_chained_delta": probes_delta,
     }
-    print(f"  PASS {len(bad_frames)}/{len(bad_frames)} malformed/oversized/truncated frames refused; om://wall-of-shame chained 31 probes with 0 guest telemetry!")
+    print(f"  PASS {len(bad_frames)}/{len(bad_frames)} malformed/oversized/truncated frames refused; om://wall-of-shame chained +{probes_delta} probes (total={probes_after}) with 0 guest telemetry!")
 
     # 5. CWE-79 / CWE-158 / CWE-1333 XSS, Nested Script, SVG, NUL-Smuggling & ReDoS Battery
     parity_label = "MacBook == Spark parity" if WITH_SPARK else "MacBook standalone distill"

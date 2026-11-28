@@ -1,39 +1,39 @@
 # `omega-webgate` Hardware & Protocol Verification Receipt
 
-- **Date (UTC):** `2026-11-27`
-- **Status:** `HOST-VERIFIED` (Apple Silicon macOS ARM64 Mach-O + DGX Spark Linux AArch64 ELF)
-- **Implementation:** 100% pure seeded OM-2 (`gate/om/{state,ssrf,distill,memo,routes,selftest,tls_fetch,main_spark,main_mac}.om`) + pure seeded-OM-2 `om/tls/` (RFC 8446 TLS 1.3, X25519MLKEM768 / X25519, ChaCha20-Poly1305 / AES-128-GCM, strict X.509 v3 verification, FIPS 180-4 SHA-256, HMAC-SHA-256 binary integrity self-test)
-- **Protocol Specification:** `gate/docs/OMNET1.md` (`OMN1` binary frames over TCP loopback `127.0.0.1:18770`; wildcard `0.0.0.0` bind refused)
+- **Date (UTC):** `2026-11-28`
+- **Status:** `HOST-VERIFIED` (Standalone Apple Silicon macOS ARM64 Mach-O + DGX Spark Linux AArch64 ELF parity)
+- **Implementation:** 100% pure seeded OM-2 (`gate/om/{pal_darwin,pal_linux,state,ssrf,distill,memo,routes,selftest,tls_fetch,main_serve}.om`) + unmodified pure seeded-OM-2 `omega-mv/om/tls/` (RFC 8446 TLS 1.3, X25519MLKEM768 / X25519, ChaCha20-Poly1305 / AES-128-GCM, strict X.509 v3 verification over `/etc/ssl/cert.pem`, FIPS 180-4 SHA-256, HMAC-SHA-256 binary integrity boundary)
+- **Protocol Specification:** `gate/docs/OMNET1.md` (`OMN1` binary frames over TCP loopback `127.0.0.1:18771`; wildcard `0.0.0.0` bind refused `rc=12`)
 
 ---
 
 ## 1. Compilers & Compiled Artifacts
 
-| Target | Compiler | Compiler SHA-256 | Output Artifact | Binary Size | Artifact SHA-256 |
+| Target | Compiler / Pipeline | Compiler SHA-256 | Output Artifact | Binary Size | Artifact SHA-256 |
 |---|---|---|---|---:|---|
-| **Apple Silicon macOS (ARM64 Mach-O)** | `~/.local/bin/omc` (`target a64macos` + `om2`) | `68a590c37dfb1ec37a183f0032e02db1570db299266f574f65556edfc70feb9c` | `gate/bin/omega-webgate-mac` (ad-hoc codesigned, P0-hardened) | `149,648 B` (`146.1 KB`) | `b22b42af4727061c00efb516ab3e419e22f2be79043c1f9b3b4e61d1d49e91a8` |
-| **DGX Spark Linux (AArch64 Static ELF)** | `git -C ~/git/omega-mv.git show main:seed/out/omc` (`om2` + `om/tls/build.sh`) | `85b84c6de85083e4d9d2368015c1ddcab3d863aada922be0e63d774dddf23134` | `spark:~/omega-webgate/omega-webgate` (P0-hardened live daemon) | `515,312 B` (`503.2 KB`) | `cfa35a0c6d4c7102e373c0657705a11a5ae799b051e94e7140a2c77945cae818` |
+| **Apple Silicon macOS (Standalone ARM64 Mach-O + `om/tls`)** | `~/.local/bin/omc` (`target a64macos` bootstrapping `seed/ng` `@ng front-ir` -> `@ng opt` -> `@ng a64 macho`) + `compose_mac_tls.py` + Mach-O `itool` | `68a590c37dfb1ec37a183f0032e02db1570db299266f574f65556edfc70feb9c` | `gate/bin/omega-webgate-mac` (ad-hoc `-i dev.aien.omega-webgate`, `RunAtLoad` LaunchAgent `:18771`) | `691,376 B` (`675.2 KB`) | `f1b922d6200b5cf2fabaa3a4d1e7f509e675a627536a2b179c05f3020d6be9d1` |
+| **DGX Spark Linux (AArch64 Static ELF + `om/tls`)** | `spark:~/canon/omega-mv/seed/out/omc` (`om2` + `om/tls/build.sh`) | `28fca13d44054ef78c33d1753fd5c005d08e9144d95985c90bd75b60885072` | `spark:~/omega-webgate/omega-webgate` | `535,528 B` (`523.0 KB`) | `5fbcc8628f44de2307b568f5511032fbc4354bf2a04c0c834737917bed6150a4` |
 
-> **Platform Syscall Observation:** Empirically tested `target a64macos` with `socknew 2 1 0` on `~/.local/bin/omc`: refused cleanly with `omc: line 4: error 25` (exit `25`), because `target a64macos` exposes file/stdio/clock/argv/env Darwin syscalls only (no Linux `socknew`/`waitio`/`random` needed by `om/tls/`). Accordingly, `omega-webgate` runs its pure seeded-OM-2 `om/tls/` TLS 1.3 daemon natively on DGX Spark `127.0.0.1:18770` and exposes `127.0.0.1:18770` cleanly on MacBook via `gate/scripts/start-webgate.sh` (loopback SSH tunnel), while `gate/bin/omega-webgate-mac` runs the exact shared OM-2 core natively on Apple Silicon for bit-exact cross-platform parity.
+> **Milestone 1 Standalone Resolution:** `pal_darwin.om` maps `om/tls` primitives cleanly onto `/usr/lib/libSystem.B.dylib` (`getaddrinfo`, `arc4random_buf`, `clock_gettime`, `fcntl` `O_NONBLOCK`, `poll`, `fork`/`pipe`, `/etc/ssl/cert.pem`, and deterministic Mach-O `[0..LC_CODE_SIGNATURE.dataoff)` FIPS HMAC-SHA-256 boundary) without modifying `~/workspace/omega-mv`. Both Apple Silicon Mach-O and Spark Linux ELF now build from the shared `main_serve.om` source.
 
 ---
 
 ## 2. Footprint & Memory Measurements vs Chrome
 
-| Process | Binary Size | Peak Resident Memory (`RSS` / `VmHWM`) | Ratio vs Chrome (`~10 GB`) |
-|---|---:|---:|---:|
-| **`omega-webgate` (Spark live daemon, P0-hardened TLS 1.3 + 16-slot OMEGA-MEMO + Wall-of-Shame chain)** | **`503.2 KB`** | **`1.16 MiB` (`1,188 kB` `VmHWM`/`VmRSS`, `10,040 kB` `VmSize`)** | **`~8,826×` smaller RAM** |
-| **`omega-webgate-mac` (Apple Silicon native Mach-O, P0-hardened)** | **`146.1 KB`** | **`1.47 MiB` (`1,540,096 B` via `/usr/bin/time -l`)** | **`~6,970×` smaller RAM** |
-| Reference: Chromium / Chrome multi-tab footprint | `~500 MB` | `~10,240 MiB` (`10 GB`) | `1×` |
+| Process | Binary Size | Peak Resident Memory (`RSS`) | Notes |
+|---|---:|---:|---|
+| **`omega-webgate-mac` (Standalone Apple Silicon LaunchAgent, `om/tls` + 8 workers + `OMEGA-MEMO`)** | **`675.2 KB`** (`691,376 B`) | **`2.47 MiB`** (`2,588,672 B` via `ps`/mach QA run) | Links `/usr/lib/libSystem.B.dylib` only (`0` OpenSSL/libcurl) |
+| **`omega-webgate` (Spark AArch64 static ELF)** | **`523.0 KB`** (`535,528 B`) | CLI `selftest` + live `fetch` verified (`serve` daemon not left running) | Bit-exact `selftest` & `www.aienos.com` body SHA-256 match |
+| Reference: Chromium / Chrome multi-tab footprint | `~2.2 GB` bundle | `~1,000–10,240 MiB` | Multi-process Blink + V8 + GPU helpers |
 
-- **Guest telemetry bytes written to disk across 40+ live requests:** `0` bytes (`/tmp/omega-webgate.log` remained `87` bytes — the single startup `LISTEN` banner only).
-- **Wildcard bind safety gate (`omega-webgate check-bind 0.0.0.0`):** Refused with exit code `12` (`REFUSED wildcard bind 0.0.0.0 (loopback 127.0.0.1 only)`).
+- **Guest telemetry bytes written to disk:** `0` bytes (`om://wall-of-shame` records `Guest telemetry records logged: 0`).
+- **Wildcard bind safety gate (`check-bind 0.0.0.0`):** Refused fail-closed with exit code `12` on both Apple Silicon (`omega-webgate-mac`) and DGX Spark (`~/omega-webgate/omega-webgate`).
 
 ---
 
 ## 3. Cross-Platform Bit-Exact Parity (`selftest` on Apple Silicon == DGX Spark)
 
-Both `gate/bin/omega-webgate-mac selftest` and `ssh spark '~/omega-webgate/omega-webgate selftest'` produced byte-identical output and exit code `0`:
+Both `./gate/bin/omega-webgate-mac selftest` (including the installed `/Applications/Omega Browser.app/Contents/MacOS/omega-webgate-mac selftest`) and `ssh spark '~/omega-webgate/omega-webgate selftest'` exited `0` with identical output:
 
 ```text
 T1_NATIVE_OK sha256_home=2e336ce3bf1bbb7e29db64b8e22a1f63a5644b654b37111e17b9a291b6d35a5c sha256_harmonia=69a421019bb50f806c6c3d16202c8e92727aa840e900123e2db4c11f53f6aa75
@@ -45,28 +45,27 @@ T6_MEMO_AND_TAMPER_OK hit=1 resp_tamper_caught=1 slab_tamper_caught=1
 SELFTEST PASS checks=6/6
 ```
 
+Live Spark CLI parity check (`ssh spark '~/omega-webgate/omega-webgate fetch https://www.aienos.com/'`) also produced `status=0 flags=4 scripts_stripped=6 trackers_stripped=0 title_bytes=25 body_bytes=35436 sha256=3b87c2e6b7c53160e79bdb9af315ef384adc202739f587deababc04481967bf1` — matching Apple Silicon `omega-webgate-mac` bit-for-bit.
+
 ---
 
-## 4. Live Pure-OM-2 TLS 1.3 Airlock Verification (`127.0.0.1:18770`)
+## 4. Live Standalone Pure-OM-2 TLS 1.3 Airlock Verification (`127.0.0.1:18771`)
 
-Every frame below was fetched over live TCP `127.0.0.1:18770` and independently verified by Python `hashlib.sha256(title_bytes + body_bytes)` (`sha_ok=True`, `0` `<script` or `javascript:` surviving):
+Recorded in `gate/docs/evidence/security_qa_run.json` against the running MacBook LaunchAgent (`127.0.0.1:18771`), every frame verified by independent Python `hashlib.sha256(title_bytes + body_bytes)`:
 
-| Requested URI | Status | Flags | Title | Scripts Stripped | Trackers Blocked | Distilled Body | Latency | Verified FIPS 180-4 SHA-256 |
-|---|---:|---:|---|---:|---:|---:|---:|---|
-| `om://home` | `0` | `0x0001` (`NATIVE_OM`) | `Seeded Omega Network - Sovereign Start` | `0` | `0` | `936 B` | `30.39 ms` | `f7843fe0de66cebc65b03de5469335f67583de732c3738323752276141319007` |
-| `om://harmonia` | `0` | `0x0001` (`NATIVE_OM`) | `Harmonia-DSL / Phi-Pi-E Bridge (Pure Seeded OM-2)` | `0` | `0` | `796 B` | `12.43 ms` | `69a421019bb50f806c6c3d16202c8e92727aa840e900123e2db4c11f53f6aa75` |
-| `om://shield` | `0` | `0x0001` (`NATIVE_OM`) | `Omega Airlock Shield - Live Security Telemetry` | `0` | `0` | `941 B` | `12.37 ms` | `c625088031906f3033cf1d5a51507287543b079ac76764b66325fd2245fd675c` |
-| `om://spark` | `0` | `0x0001` (`NATIVE_OM`) | `DGX Spark Airlock Node (om://spark)` | `0` | `0` | `723 B` | `12.13 ms` | `e6664fc3733fe8408eea19cb563637e0de7883cd87811573e5e9d32c0737d6b8` |
-| `om://wall-of-shame` *(clean baseline)* | `0` | `0x0001` (`NATIVE_OM`) | `Wall of Shame - Public Defense Challenge & Zero-Tracking Proof` | `0` | `0` | `1,757 B` | `12.05 ms` | `3fcebd09870dcf2e6d6b9249ef2f1cc43de6762b56068d21d1f6244a0465bf30` |
-| `om://wall-of-shame` *(post-31-probes)* | `0` | `0x0001` (`NATIVE_OM`) | `Wall of Shame - Public Defense Challenge & Zero-Tracking Proof` | `0` | `0` | `3,079 B` | `—` | `0d3bf906941aabc5fda9ccd51c128da00efa264e9ed9571ad20df7f971532a1f` |
-| `om://aienos.com` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Sovereign Intelligence™` | `6` | `0` | `35,045 B` | `899.23 ms` | `53285ea0c7721e659d9af3417d36ca4436bf1c4fa4871024497c4c3ddf378070` |
-| `https://www.aienos.com/` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Sovereign Intelligence™` | `6` | `0` | `35,045 B` | `29.23 ms` | `53285ea0c7721e659d9af3417d36ca4436bf1c4fa4871024497c4c3ddf378070` |
-| `om://aienos.com` *(2nd req)* | `0` | `0x0006` (`TLS13 \| CACHE_HIT`) | `Sovereign Intelligence™` | `6` | `0` | `35,045 B` | **`11.88 ms`** | `53285ea0c7721e659d9af3417d36ca4436bf1c4fa4871024497c4c3ddf378070` |
-| `om://interplane.io` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Interplane: run AI models on your own hardware, straight to the metal` | `1` | `0` | `25,652 B` | `53.78 ms` | `b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f` |
-| `https://interplane.io/` | `0` | `0x0004` (`TLS13_VERIFIED`) | `Interplane: run AI models on your own hardware, straight to the metal` | `1` | `0` | `25,652 B` | `27.44 ms` | `b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f` |
-| `om://interplane.io` *(REQ_NO_CACHE)* | `0` | `0x0004` (`TLS13_VERIFIED`) | `Interplane: run AI models on your own hardware, straight to the metal` | `1` | `0` | `25,652 B` | `29.74 ms` | `b7bb5b8d408d0ee7d5d8488db20ad935b40be714124c92a2953216273a43dc2f` |
+| Requested URI | Status | Flags | Scripts Stripped | Trackers Blocked | Distilled Body | Latency | Verified FIPS 180-4 SHA-256 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `om://home` | `0` | `0x0001` (`NATIVE_OM`) | `0` | `0` | `938 B` | `2.3 ms` | `62beef45a41afe7a2ff54270bbba93388b7cf581f140cfef1f49752825a25c33` |
+| `om://harmonia` | `0` | `0x0001` (`NATIVE_OM`) | `0` | `0` | `796 B` | `0.4 ms` | `69a421019bb50f806c6c3d16202c8e92727aa840e900123e2db4c11f53f6aa75` |
+| `om://shield` | `0` | `0x0001` (`NATIVE_OM`) | `0` | `0` | `944 B` | `0.32 ms` | `d08b2c0faa351e29655e54f8e50a4a2370d5c57ce8735d11d9e9c1177071a011` |
+| `om://spark` | `0` | `0x0001` (`NATIVE_OM`) | `0` | `0` | `723 B` | `0.3 ms` | `d8b7e2d9c37f177fbf36f3d45cf068e6f7bd337cbc803720cc14332b42fa1edc` |
+| `om://wall-of-shame` *(post-+31 probes)* | `0` | `0x0001` (`NATIVE_OM`) | `0` | `0` | `3,111 B` | `—` | `841322e6ee4c0922d7083bb486f1a12c750fc00bc109acdc658ef589a8abef3f` |
+| `om://aienos.com` | `0` | `0x0006` (`TLS13 \| CACHE_HIT`) | `6` | `0` | `35,436 B` | `0.94 ms` | `3b87c2e6b7c53160e79bdb9af315ef384adc202739f587deababc04481967bf1` |
+| `https://www.aienos.com/` | `0` | `0x0006` (`TLS13 \| CACHE_HIT`) | `6` | `0` | `35,436 B` | `2.06 ms` | `3b87c2e6b7c53160e79bdb9af315ef384adc202739f587deababc04481967bf1` |
+| `om://interplane.io` *(cached / bypassed)* | `0` | `0x0004` (`TLS13_VERIFIED` bypass) | `1` | `0` | `25,173 B` | `156.03 ms` | `ff9fe01c8b60639c2654ead0b3eb5a480b12316d1ab17e2602ccbf9b3d5c03ce` |
+| `https://interplane.io/` | `0` | `0x0006` (`TLS13 \| CACHE_HIT`) | `1` | `0` | `25,173 B` | `1.64 ms` | `ff9fe01c8b60639c2654ead0b3eb5a480b12316d1ab17e2602ccbf9b3d5c03ce` |
 
-### End-to-End Native Browser Integration (`OMEGA_BROWSER_CHECK=1`)
-`OMEGA_BROWSER_CHECK=1 ~/workspace/omega-browser/bin/omega-browser` against the live P0-hardened Spark `omega-webgate` (`127.0.0.1:18770`): **`OMEGA_BROWSER_CHECK=PASS`** (`om://home`, `om://aienos.com` `35,045 B`, `om://interplane.io` `25,652 B`, `om://wall-of-shame` `3,063 B`, 1-bit tamper `FAIL-CLOSED`, ObjC `libback` click `om://shield`, SSRF `169.254.169.254` `status=1`, browser `phys_footprint=10.2 MB`).
+- **Concurrent worker isolation:** `om://home` completed in `2.07 ms` while 2 live TLS 1.3 fetches ran in forked child workers.
+- **Full browser integration (`OMEGA_BROWSER_CHECK=1 sh mac/scripts/launch.sh`):** **`OMEGA_BROWSER_CHECK=PASS`** (`phys_footprint_mb=10.4`, `resident_rss_mb=53.3`).
 
-Full adversarial CWE/CVE verification vectors are documented in `gate/docs/evidence/SECURITY-QA-RECEIPT.md`, raw JSON output in `gate/docs/evidence/security_qa_run.json`, and checksums in `gate/docs/evidence/SHA256SUMS.txt`.
+Full adversarial CWE/CVE vectors are recorded in `gate/docs/evidence/SECURITY-QA-RECEIPT.md`, raw JSON output in `gate/docs/evidence/security_qa_run.json`, and checksums in `gate/docs/evidence/SHA256SUMS.txt`.

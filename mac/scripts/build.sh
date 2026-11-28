@@ -2,7 +2,7 @@
 set -eu
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
-MODE="spark"
+MODE="local"
 if [ "${1:-}" = "--local" ]; then
   MODE="local"
   shift
