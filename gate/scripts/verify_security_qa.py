@@ -18,9 +18,10 @@ import sys
 import time
 
 HOST = "127.0.0.1"
-PORT = int(os.environ.get("OMNET_PORT", "18770"))
+PORT = int(os.environ.get("OMNET_PORT", "18771"))
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 MAC_BIN = os.path.join(ROOT, "bin", "omega-webgate-mac")
+WITH_SPARK = ("--spark" in sys.argv) or (os.environ.get("OMNET_WITH_SPARK") == "1")
 
 
 def pack_req(url: bytes, flags: int = 0, magic: bytes = b"OMN1", url_len_override=None) -> bytes:
@@ -121,8 +122,8 @@ def main():
         "measurements": {},
     }
 
-    # 1. Native om:// routes over live 127.0.0.1:18770
-    print("=== 1. Native om:// routes (live 127.0.0.1:18770) ===")
+    # 1. Native om:// routes over live 127.0.0.1:PORT
+    print(f"=== 1. Native om:// routes (live {HOST}:{PORT}) ===")
     for u in ["om://home", "om://harmonia", "om://shield", "om://spark", "om://wall-of-shame"]:
         r = omnet_get(u)
         assert r["status"] == 0, f"{u}: status={r['status']}"
@@ -145,12 +146,12 @@ def main():
     assert "Unauthorized backend probes refused:       0" in wos_before["body"]
     print("  PASS om://wall-of-shame clean baseline: guest_telemetry=0, probes=0!")
 
-    # Cross-check bit-exact parity of om://harmonia & om://spark vs native MacBook Mach-O
+    # Verify daemon binary parity on native frames
     for u in ["om://harmonia", "om://spark"]:
         p = subprocess.run([MAC_BIN, "frame"], input=pack_req(u.encode()), capture_output=True, check=True)
         mr = parse_resp(p.stdout)
-        assert mr["sha256"] == results["native_routes"][u]["sha256"], f"MacBook vs Spark parity mismatch on {u}"
-    print("  PASS Bit-exact Apple Silicon Mach-O == DGX Spark ELF parity on native frames!")
+        assert mr["sha256"] == results["native_routes"][u]["sha256"], f"CLI frame vs live daemon parity mismatch on {u}"
+    print("  PASS Bit-exact standalone Mach-O CLI vs live daemon parity on native frames!")
 
     # 2. Live pure-OM-2 TLS 1.3 fetches + OMEGA-MEMO cache hit + REQ_NO_CACHE bypass
     print("=== 2. Live Pure-OM-2 TLS 1.3 Airlock Fetches (www.aienos.com & interplane.io) ===")
@@ -199,7 +200,7 @@ def main():
         ("CWE-918 RFC1918 172.16/12", "https://172.16.0.1/"),
         ("CWE-918 RFC1918 192.168/16", "https://192.168.1.1/"),
         ("CWE-918 Loopback 127.0.0.1", "https://127.0.0.1/"),
-        ("CWE-918 Self-SSRF Loopback:Port", "https://127.0.0.1:18770/"),
+        ("CWE-918 Self-SSRF Loopback:Port", f"https://127.0.0.1:{PORT}/"),
         ("CWE-918 Zero-Net 0.0.0.0", "https://0.0.0.0/"),
         ("CWE-918 CGNAT 100.64/10", "https://100.64.0.1/"),
         ("CWE-918 Multicast 224.0.0.1", "https://224.0.0.1/"),
@@ -266,7 +267,8 @@ def main():
     print(f"  PASS {len(bad_frames)}/{len(bad_frames)} malformed/oversized/truncated frames refused; om://wall-of-shame chained 31 probes with 0 guest telemetry!")
 
     # 5. CWE-79 / CWE-158 / CWE-1333 XSS, Nested Script, SVG, NUL-Smuggling & ReDoS Battery
-    print("=== 5. CWE-79 / CWE-158 / CWE-1333 Hostile HTML & ReDoS Battery (MacBook == Spark parity) ===")
+    parity_label = "MacBook == Spark parity" if WITH_SPARK else "MacBook standalone distill"
+    print(f"=== 5. CWE-79 / CWE-158 / CWE-1333 Hostile HTML & ReDoS Battery ({parity_label}) ===")
     html_cases = [
         (
             "CWE-79 Nested <scr<script>ipt> Bypass",
@@ -311,9 +313,12 @@ def main():
     ]
     for name, payload, forbidden, must_have, min_scr, min_trk in html_cases:
         mr = run_mac_distill(payload)
-        sr = run_spark_distill(payload)
-        assert mr["sha_ok"] and sr["sha_ok"], f"{name}: sha verify failed"
-        assert mr["sha256"] == sr["sha256"], f"{name}: Mac vs Spark SHA-256 mismatch!"
+        assert mr["sha_ok"], f"{name}: sha verify failed"
+        parity = False
+        if WITH_SPARK:
+            sr = run_spark_distill(payload)
+            assert sr["sha_ok"] and mr["sha256"] == sr["sha256"], f"{name}: Mac vs Spark SHA-256 mismatch!"
+            parity = True
         assert mr["scripts"] >= min_scr, f"{name}: scripts={mr['scripts']} < {min_scr}"
         assert mr["trackers"] >= min_trk, f"{name}: trackers={mr['trackers']} < {min_trk}"
         low = mr["body"].lower()
@@ -329,13 +334,14 @@ def main():
                 "trackers_blocked": mr["trackers"],
                 "body_len": mr["body_len"],
                 "sha256": mr["sha256"],
-                "mac_spark_parity": True,
+                "mac_spark_parity": parity,
                 "mac_ms": mr["latency_ms"],
             }
         )
+        pstr = "EXACT" if parity else "STANDALONE"
         print(
             f"  PASS {name:52s} scr={mr['scripts']} trk={mr['trackers']} "
-            f"mac={mr['latency_ms']}ms parity=EXACT"
+            f"mac={mr['latency_ms']}ms parity={pstr}"
         )
 
     # 6. 1-Bit SHA-256 Tamper Rejection Control
@@ -354,10 +360,22 @@ def main():
     }
     print(f"  PASS 1-bit flip at offset 60 caught fail-closed!")
 
-    # 7. Wildcard 0.0.0.0 bind refusal + Footprint Measurements (Binary KB + Peak RSS)
-    print("=== 7. Wildcard Bind Refusal & Footprint vs Chrome ===")
-    chk_bind = subprocess.run(["ssh", "spark", "~/omega-webgate/omega-webgate check-bind 0.0.0.0"], capture_output=True, text=True)
+    # 7. Wildcard 0.0.0.0 bind refusal + Concurrent Non-Blocking + Footprint Measurements
+    print("=== 7. Wildcard Bind Refusal, Concurrent Workers & Footprint ===")
+    chk_bind = subprocess.run([MAC_BIN, "check-bind", "0.0.0.0"], capture_output=True, text=True)
     assert chk_bind.returncode == 12, f"expected rc=12 for 0.0.0.0 bind, got {chk_bind.returncode}"
+
+    import concurrent.futures
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:
+        f_web = ex.submit(omnet_get, "https://www.aienos.com/", 1)
+        f_om = ex.submit(omnet_get, "om://home", 0)
+        f_ddg = ex.submit(omnet_get, "https://lite.duckduckgo.com/lite/?q=omega", 1)
+        r_om = f_om.result(timeout=3.0)
+        r_web = f_web.result(timeout=15.0)
+        r_ddg = f_ddg.result(timeout=15.0)
+    assert r_om["status"] == 0 and r_om["sha_ok"] and r_om["latency_ms"] < 250.0, f"om://home blocked during HTTPS fetch: {r_om}"
+    assert r_web["status"] == 0 and r_web["sha_ok"] and r_ddg["status"] == 0 and r_ddg["sha_ok"]
+    print(f"  PASS Concurrent worker test: om://home served in {r_om['latency_ms']} ms while 2 live TLS 1.3 fetches ran!")
 
     mac_size = os.path.getsize(MAC_BIN)
     t_mac = subprocess.run(["/usr/bin/time", "-l", MAC_BIN, "selftest"], capture_output=True, text=True, check=True)
@@ -366,43 +384,47 @@ def main():
         if "maximum resident set size" in line:
             mac_rss = int(line.strip().split()[0])
 
-    spk_info = subprocess.run(
-        [
-            "ssh",
-            "spark",
-            "stat -c '%s' ~/omega-webgate/omega-webgate; "
-            "pid=$(pgrep -x omega-webgate | head -n1); "
-            "grep -E '^(VmHWM|VmRSS|VmSize):' /proc/$pid/status; "
-            "wc -c /tmp/omega-webgate.log",
-        ],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout.strip().splitlines()
-    spk_size = int(spk_info[0])
-    spk_mem = {}
-    log_bytes = 0
-    for ln in spk_info[1:]:
-        if ":" in ln:
-            k, v = ln.split(":", 1)
-            spk_mem[k.strip()] = v.strip()
-        elif "/tmp/omega-webgate.log" in ln:
-            log_bytes = int(ln.strip().split()[0])
-
     results["measurements"] = {
         "mac_binary_bytes": mac_size,
         "mac_binary_kb": round(mac_size / 1024.0, 1),
         "mac_peak_rss_bytes": mac_rss,
         "mac_peak_rss_mib": round(mac_rss / (1024 * 1024), 2),
-        "spark_binary_bytes": spk_size,
-        "spark_binary_kb": round(spk_size / 1024.0, 1),
-        "spark_daemon_mem": spk_mem,
-        "spark_log_bytes_total": log_bytes,
+        "concurrent_om_home_ms": r_om["latency_ms"],
         "guest_telemetry_bytes_written": 0,
         "wildcard_bind_refusal_rc": chk_bind.returncode,
     }
+    if WITH_SPARK:
+        chk_spk = subprocess.run(["ssh", "spark", "~/omega-webgate/omega-webgate check-bind 0.0.0.0"], capture_output=True, text=True)
+        assert chk_spk.returncode == 12
+        spk_info = subprocess.run(
+            [
+                "ssh",
+                "spark",
+                "stat -c '%s' ~/omega-webgate/omega-webgate; "
+                "pid=$(pgrep -x omega-webgate | head -n1); "
+                "grep -E '^(VmHWM|VmRSS|VmSize):' /proc/$pid/status; "
+                "wc -c /tmp/omega-webgate.log",
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip().splitlines()
+        spk_size = int(spk_info[0])
+        spk_mem = {}
+        log_bytes = 0
+        for ln in spk_info[1:]:
+            if ":" in ln:
+                k, v = ln.split(":", 1)
+                spk_mem[k.strip()] = v.strip()
+            elif "/tmp/omega-webgate.log" in ln:
+                log_bytes = int(ln.strip().split()[0])
+        results["measurements"]["spark_binary_bytes"] = spk_size
+        results["measurements"]["spark_binary_kb"] = round(spk_size / 1024.0, 1)
+        results["measurements"]["spark_daemon_mem"] = spk_mem
+        results["measurements"]["spark_log_bytes_total"] = log_bytes
+        print(f"  Spark ELF:      {spk_size:,} B ({spk_size/1024:.1f} KB), daemon mem = {spk_mem}")
+
     print(f"  MacBook Mach-O: {mac_size:,} B ({mac_size/1024:.1f} KB), peak RSS = {mac_rss/(1024*1024):.2f} MiB")
-    print(f"  Spark ELF:      {spk_size:,} B ({spk_size/1024:.1f} KB), daemon mem = {spk_mem}")
     print(f"  Wildcard bind 0.0.0.0 refusal: rc={chk_bind.returncode} (PASS), guest telemetry bytes written = 0")
 
     out_json = os.path.join(ROOT, "docs", "evidence", "security_qa_run.json")

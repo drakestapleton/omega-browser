@@ -3,7 +3,7 @@ note gate/om/state.om -- Shared constants, fixed global slabs, byte codecs, and 
 note for omega-webgate (OMNET1 pure seeded-OM-2 protocol & WWW airlock).
 note Composed after sha2.om (and om/tls units on Linux AArch64). No om2 line, no main.
 
-const WG_PORT ulong 18770
+const WG_PORT ulong 18771
 const WG_HDR_REQ ulong 8
 const WG_HDR_RSP ulong 56
 const WG_MAX_URL ulong 1024
