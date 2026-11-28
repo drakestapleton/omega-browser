@@ -230,6 +230,7 @@ text m_sethid "setHidden:"
 text m_string "string"
 text m_selrng "setSelectedRange:"
 text m_scrrng "scrollRangeToVisible:"
+text m_shfind "showFindIndicatorForRange:"
 text m_schedt "scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"
 
 note --- Delegate / Action selectors (consolidated into 5 libback slots) ---
@@ -302,6 +303,7 @@ text x_mpaste "Paste"
 text x_msel "Select All"
 text x_mfind "Find in Page…"
 text x_mfnxt "Find Next"
+text x_mfprv "Find Previous"
 text x_mnav "Navigate"
 text x_mntab "New Tab"
 text x_mctab "Close Tab"
@@ -319,6 +321,7 @@ text x_kv "v"
 text x_ka "a"
 text x_kf "f"
 text x_kg "g"
+text x_kG "G"
 text x_kt "t"
 text x_kw "w"
 text x_kl "l"
@@ -1005,9 +1008,22 @@ fn url_has_scheme n ulong to bool
 for i ulong n bound 32
 c = get g_url i
 if eq c uchar 58
+if and gt i ulong 0 lt add i ulong 1 n
+if eq get g_url add i ulong 1 uchar 32
+ret false
+end
+ret true
+end
 ret gt i ulong 0
 end
-if or eq c uchar 47 or eq c uchar 63 or eq c uchar 46 eq c uchar 32
+is_ok = false
+if or and ge c uchar 65 le c uchar 90 and ge c uchar 97 le c uchar 122
+is_ok = true
+end
+if or and ge c uchar 48 le c uchar 57 or eq c uchar 43 eq c uchar 45
+is_ok = true
+end
+if not is_ok
 ret false
 end
 end
@@ -1979,6 +1995,153 @@ doc_append_out doc p get g_ui 24
 doc_append_txt doc s_rule get g_ui 24
 end
 
+fn lower_ascii c uchar to uchar
+if and ge c uchar 65 le c uchar 90
+ret add c uchar 32
+end
+ret c
+end
+
+fn find_update_label to void
+flbl = get g_ui 28
+if eq flbl ulong 0
+ret
+end
+cnt = get g_fcnt 0
+cur = get g_fcnt 1
+p = ulong 0
+if eq cnt ulong 0
+p = out_txt p x_fnd_zero
+else
+p = out_u64 p add cur ulong 1
+p = out_txt p s_slash
+p = out_u64 p cnt
+end
+put g_out p uchar 0
+x = umsg1 flbl usl m_setstr nsstr_out
+end
+
+fn find_select_cur to void
+cnt = get g_fcnt 0
+tv = get g_ui 6
+if eq cnt ulong 0
+if ne tv ulong 0
+x = umsg2 tv usl m_selrng ulong 0 ulong 0
+end
+ret
+end
+cur = get g_fcnt 1
+if ge cur cnt
+ret
+end
+loc = get g_fpos mul cur ulong 2
+q16 = get g_fpos add mul cur ulong 2 ulong 1
+if ne tv ulong 0
+ts = umsg0 tv usl m_tsto
+ts_len = umsg0 ts usl m_length
+if le add loc q16 ts_len
+x = umsg2 tv usl m_selrng loc q16
+x = umsg2 tv usl m_scrrng loc q16
+x = umsg2 tv usl m_shfind loc q16
+end
+end
+end
+
+fn find_run_query to ulong
+put g_fcnt 0 ulong 0
+put g_fcnt 1 ulong 0
+qlen = get g_fqlen 0
+if eq qlen ulong 0
+find_update_label
+find_select_cur
+ret ulong 0
+end
+tv = get g_ui 6
+if eq tv ulong 0
+ret ulong 0
+end
+ts = umsg0 tv usl m_tsto
+ns = umsg0 ts usl m_string
+if eq ns ulong 0
+find_update_label
+find_select_cur
+ret ulong 0
+end
+cstr = umsg0 ns usl m_cstr
+if eq cstr ulong 0
+find_update_label
+find_select_cur
+ret ulong 0
+end
+p64 ulong 0 cstr
+tlen = ulong libcall get g_fn 14 g_rg 0 128
+if gt tlen ulong 73700
+tlen = ulong 73700
+end
+if lt tlen qlen
+find_update_label
+find_select_cur
+ret ulong 0
+end
+p64 ulong 0 ulong libptr g_ftxt 0 73728
+p64 ulong 8 cstr
+p64 ulong 16 tlen
+lr = libcall get g_fn 13 g_rg 0 128
+q16 = ulong 0
+for qi ulong qlen bound 256
+qb = get g_fquery qi
+if ne and qb uchar 0xc0 uchar 0x80
+if ge qb uchar 0xf0
+q16 = add q16 ulong 2
+else
+q16 = add q16 ulong 1
+end
+end
+end
+if eq q16 ulong 0
+q16 = qlen
+end
+cnt = ulong 0
+pos16 = ulong 0
+lim = add sub tlen qlen ulong 1
+for i ulong lim bound 73728
+b0 = get g_ftxt i
+if eq and b0 uchar 0xc0 uchar 0x80
+continue
+end
+ok = true
+for j ulong qlen bound 256
+if ne lower_ascii get g_ftxt add i j lower_ascii get g_fquery j
+ok = false
+break
+end
+end
+if ok
+if lt cnt ulong 128
+put g_fpos mul cnt ulong 2 pos16
+put g_fpos add mul cnt ulong 2 ulong 1 q16
+cnt = add cnt ulong 1
+end
+end
+if ge b0 uchar 0xf0
+pos16 = add pos16 ulong 2
+else
+pos16 = add pos16 ulong 1
+end
+end
+put g_fcnt 0 cnt
+put g_fcnt 1 ulong 0
+find_update_label
+find_select_cur
+ret cnt
+end
+
+fn find_clear_matches to void
+put g_fcnt 0 ulong 0
+put g_fcnt 1 ulong 0
+find_update_label
+end
+
 fn render_verified_page to void
 doc = autorel_obj umsg0 umsg0 get g_cls 9 usl m_alloc usl m_init
 render_doc_header doc
@@ -2008,6 +2171,11 @@ tv = get g_ui 6
 ts = umsg0 tv usl m_tsto
 x = umsg1 ts usl m_setas doc
 x = umsg1 tv usl m_scrtop ulong 0
+if and eq get g_fvis 0 ulong 1 gt get g_fqlen 0 ulong 0
+dc = find_run_query
+else
+find_clear_matches
+end
 end
 
 fn render_error_page is_tamper bool to void
@@ -2025,6 +2193,7 @@ tv = get g_ui 6
 ts = umsg0 tv usl m_tsto
 x = umsg1 ts usl m_setas doc
 x = umsg1 tv usl m_scrtop ulong 0
+find_clear_matches
 end
 
 fn render_loading_page to void
@@ -2036,6 +2205,7 @@ tv = get g_ui 6
 ts = umsg0 tv usl m_tsto
 x = umsg1 ts usl m_setas doc
 x = umsg1 tv usl m_scrtop ulong 0
+find_clear_matches
 end
 
 fn style_layer vw ulong bg ulong brd ulong rad f64 bw f64 to void
@@ -2067,7 +2237,11 @@ d = umsg0 get g_cls 11 usl m_dict
 x = umsg2 d usl m_setok fnt get g_ui 8
 x = umsg2 d usl m_setok fg get g_ui 9
 x = umsg2 d usl m_setok ps get g_ui 12
-as_t = autorel_obj umsg2 umsg0 get g_cls 10 usl m_alloc usl m_initas ns d
+tstr = ns
+if eq tstr ulong 0
+tstr = nsstr x_tab_def
+end
+as_t = autorel_obj umsg2 umsg0 get g_cls 10 usl m_alloc usl m_initas tstr d
 x = umsg1 b usl m_setat as_t
 end
 
@@ -2082,6 +2256,12 @@ rb = mul t ulong 67584
 lim = tl
 if gt lim ulong 18
 lim = ulong 18
+while gt lim ulong 0 bound 20
+if ne and get g_trx add add rb ulong 56 lim uchar 0xc0 uchar 0x80
+break
+end
+lim = sub lim ulong 1
+end
 end
 for i ulong lim bound 20
 ch = get g_trx add add rb ulong 56 i
@@ -2092,7 +2272,11 @@ put g_out p ch
 p = add p ulong 1
 end
 put g_out p uchar 0
-ret nsstr_out
+ns0 = nsstr_out
+if ne ns0 ulong 0
+ret ns0
+end
+ret nsstr x_tab_def
 end
 ul = get g_tulen t
 if gt ul ulong 0
@@ -2291,7 +2475,7 @@ st = get g_tfst t
 if eq st ulong 1
 rev = poll_fd_nonblock ulong fd ulong 4
 if eq and rev ulong 4 ulong 0
-if ne and rev ulong 40 ulong 0
+if ne and rev ulong 56 ulong 0
 async_finish_tab t ulong 0 true
 end
 ret
@@ -2502,15 +2686,25 @@ for m ulong hl bound 1024
 put g_thist add dhb m get g_thist add shb m
 end
 end
+tlen = get g_tftlen src
+if gt tlen ulong 1040
+tlen = ulong 1040
+end
+dt = mul dst ulong 1040
+st0 = mul src ulong 1040
+for tx ulong tlen bound 1040
+put g_tftx add dt tx get g_tftx add st0 tx
+end
 put g_tfst dst get g_tfst src
 put g_tffd dst get g_tffd src
-put g_tftlen dst get g_tftlen src
+put g_tftlen dst tlen
 put g_tfsent dst get g_tfsent src
 put g_tfgot dst get g_tfgot src
 put g_tfchunks dst get g_tfchunks src
 put g_tftick dst get g_tftick src
 put g_tfst src ulong 0
 put g_tffd src long -1
+put g_tftlen src ulong 0
 end
 
 fn close_tab to void
@@ -3391,8 +3585,9 @@ ret int 4
 end
 put g_st 15 ulong 1
 stmr = usl m_schedt
+stick = usl d_tick
 p64 ulong 64 bitcast ulong 0.016f64
-tmr = umsg4 get g_cls 23 stmr get g_ui 2 usl d_tick ulong 0 ulong 1
+tmr = umsg4 get g_cls 23 stmr get g_ui 2 stick ulong 0 ulong 1
 navigate_txt u_home
 app = get g_ui 0
 w = get g_ui 1
