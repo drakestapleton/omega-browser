@@ -17,6 +17,9 @@ text wr_b_l7 "@link Wall of Shame (Public Defense Challenge) | om://wall-of-sham
 text wr_b_l8 "@link Global 5-Continent Server Map & Live Traffic Flow | om://map\n\n"
 text wr_t_map "Global 5-Continent Pure-Omega Server Map & Traffic Flow"
 text wr_map_path "/tmp/omega-server-map.omd"
+text wr_map_cmd "/tmp/omega-map-cmd.txt"
+text wr_map_q1 "> Action queued for local Pure-Omega controller: "
+text wr_map_q2 " (applying in ~2s -- click Refresh Live Map below)\n\n"
 text wr_map_fb1 "# Global 5-Continent Pure-Omega Server Map (om://map)\n"
 text wr_map_fb2 "> Live telemetry feed (/tmp/omega-server-map.omd) not detected yet.\n\n"
 text wr_map_fb3 "Start the local Pure-Omega map feed to display real-time 5-continent latencies, K6 encrypted mesh links, and live traffic flow.\n\n@link Refresh Live Map | om://map\n@link Return to Sovereign Start | om://home\n"
@@ -259,10 +262,41 @@ wg_stat_inc ST_NATIVE 1
 wg_build_resp OMN_OK RSP_NATIVE_OM
 end
 
+fn wg_map_queue_cmd to void
+pl = get wg_u64 U_PLEN
+if le pl 1
+ret
+end
+cb = new uchar 24 0
+cn = sub pl 1
+if gt cn 20
+cn = ulong 20
+end
+for i ulong cn bound 20
+c = get wg_path add 1 i
+if or lt c 45 gt c 122
+ret
+end
+put cb i c
+end
+put cb cn 10
+cfd = pal_open wr_map_cmd 0 len wr_map_cmd 1537 384
+if ge cfd 0
+ign1 = pal_write int cfd cb 0 add cn 1
+ign2 = pal_close int cfd
+end
+wg_body_puts wr_map_q1
+for i ulong cn bound 20
+wg_body_push get cb i
+end
+wg_body_puts wr_map_q2
+end
+
 fn wg_render_map to void
 buf = new uchar 4096 0
 wg_reset_doc
 wg_title_puts wr_t_map
+wg_map_queue_cmd
 fd = pal_open wr_map_path 0 len wr_map_path 0 0
 if lt fd 0
 wg_body_puts wr_map_fb1
