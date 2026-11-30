@@ -278,6 +278,11 @@ wg_stat_inc ST_REQS 1
 wg_render_wos
 ret true
 end
+if eq rt RT_MAP
+wg_stat_inc ST_REQS 1
+wg_render_map
+ret true
+end
 if or eq rt RT_BLOCKED_HTTP eq rt RT_BLOCKED_HOST
 wg_stat_inc ST_REQS 1
 wg_render_blocked

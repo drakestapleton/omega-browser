@@ -13,7 +13,13 @@ text wr_b_l3 "@link Interplane Sovereign Forge | om://interplane.io\n"
 text wr_b_l4 "@link Harmonia-DSL / Phi-Pi-E Bridge | om://harmonia\n"
 text wr_b_l5 "@link Airlock Security Shield & Telemetry | om://shield\n"
 text wr_b_l6 "@link DGX Spark TLS 1.3 Airlock Status | om://spark\n"
-text wr_b_l7 "@link Wall of Shame (Public Defense Challenge) | om://wall-of-shame\n\n"
+text wr_b_l7 "@link Wall of Shame (Public Defense Challenge) | om://wall-of-shame\n"
+text wr_b_l8 "@link Global 5-Continent Server Map & Live Traffic Flow | om://map\n\n"
+text wr_t_map "Global 5-Continent Pure-Omega Server Map & Traffic Flow"
+text wr_map_path "/tmp/omega-server-map.omd"
+text wr_map_fb1 "# Global 5-Continent Pure-Omega Server Map (om://map)\n"
+text wr_map_fb2 "> Live telemetry feed (/tmp/omega-server-map.omd) not detected yet.\n\n"
+text wr_map_fb3 "Start the local Pure-Omega map feed to display real-time 5-continent latencies, K6 encrypted mesh links, and live traffic flow.\n\n@link Refresh Live Map | om://map\n@link Return to Sovereign Start | om://home\n"
 text wr_b_h5 "## Live OMEGA-MEMO Content-Addressed Cache\n"
 text wr_s_reqs "> Requests served: "
 text wr_s_hits " | OMEGA-MEMO hits: "
@@ -253,6 +259,44 @@ wg_stat_inc ST_NATIVE 1
 wg_build_resp OMN_OK RSP_NATIVE_OM
 end
 
+fn wg_render_map to void
+buf = new uchar 4096 0
+wg_reset_doc
+wg_title_puts wr_t_map
+fd = pal_open wr_map_path 0 len wr_map_path 0 0
+if lt fd 0
+wg_body_puts wr_map_fb1
+wg_body_puts wr_map_fb2
+wg_body_puts wr_map_fb3
+wg_stat_inc ST_NATIVE 1
+wg_build_resp OMN_OK RSP_NATIVE_OM
+ret
+end
+tot = ulong 0
+for chunk ulong 16
+rn = pal_read int fd buf 0 4096
+if le rn 0
+break
+end
+n = ulong rn
+for i ulong n bound 4096
+wg_body_push get buf i
+end
+tot = add tot n
+if ge tot 56000
+break
+end
+end
+ign = pal_close int fd
+if eq tot 0
+wg_body_puts wr_map_fb1
+wg_body_puts wr_map_fb2
+wg_body_puts wr_map_fb3
+end
+wg_stat_inc ST_NATIVE 1
+wg_build_resp OMN_OK RSP_NATIVE_OM
+end
+
 note Finalize wg_resp[0..56+tlen+blen) from wg_title, wg_body, status, flags, and compute FIPS 180-4 SHA-256.
 fn wg_build_resp status ulong flags ulong to void
 put wg_u64 U_STATUS status
@@ -306,6 +350,7 @@ wg_body_puts wr_b_l4
 wg_body_puts wr_b_l5
 wg_body_puts wr_b_l6
 wg_body_puts wr_b_l7
+wg_body_puts wr_b_l8
 wg_body_puts wr_b_h5
 wg_body_puts wr_s_reqs
 wg_body_put_u64 get wg_stats ST_REQS

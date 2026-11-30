@@ -16,6 +16,7 @@ text wg_r_harmonia "harmonia"
 text wg_r_shield "shield"
 text wg_r_spark "spark"
 text wg_r_wos "wall-of-shame"
+text wg_r_map "map"
 text wg_h_aienos "aienos.com"
 text wg_h_www_aienos "www.aienos.com"
 text wg_h_localhost "localhost"
@@ -353,6 +354,9 @@ ret RT_SPARK
 end
 if wg_host_eq wg_r_wos
 ret RT_WOS
+end
+if wg_host_eq wg_r_map
+ret RT_MAP
 end
 wg_normalize_known_host
 if wg_host_is_blocked

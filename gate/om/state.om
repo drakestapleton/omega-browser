@@ -31,6 +31,7 @@ const RT_HARMONIA ulong 2
 const RT_SHIELD ulong 3
 const RT_SPARK ulong 4
 const RT_WOS ulong 5
+const RT_MAP ulong 6
 const RT_OM_WEB ulong 10
 const RT_HTTPS ulong 11
 const RT_BLOCKED_HTTP ulong 90

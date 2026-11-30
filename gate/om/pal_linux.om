@@ -61,6 +61,10 @@ end
 ret 0
 end
 
+fn pal_open path view uchar * o ulong n ulong fl int mode int to long
+ret fopen path o n fl mode
+end
+
 fn pal_read fd int buf edit uchar * o ulong n ulong to long
 ret read fd buf o n
 end
