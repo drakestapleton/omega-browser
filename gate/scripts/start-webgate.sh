@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # gate/scripts/start-webgate.sh -- Start pure seeded-OM-2 omega-webgate on 127.0.0.1:18771.
 # Default: standalone native macOS omega-webgate-mac (pure-OM-2 om/tls TLS 1.3, zero Spark needed).
 # Pass --spark [port] to explicitly offload to DGX Spark over a loopback SSH tunnel.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """Generate a clean Neo-Hellenic Sapphire/Gold Omega Browser AppIcon.icns."""
 
 import math

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 """
 gate/scripts/verify_security_qa.py -- End-to-end live OMNET1 verification +
 all-out local CWE/CVE defensive security stress battery for omega-webgate.

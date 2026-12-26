@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # Compose upstream pure-OM-2 om/tls units with gate/om/pal_darwin.om and gate/om/*
 # into a single @ng a64 macho unit without modifying ~/workspace/omega-mv.
 import os

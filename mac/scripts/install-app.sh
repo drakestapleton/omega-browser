@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # mac/scripts/install-app.sh -- Package /Applications/Omega Browser.app (ad-hoc signed,
 # zero Apple notarization fees) + ~/Library/LaunchAgents/dev.aien.omega-webgate.plist
 # auto-starting the standalone pure-OM-2 TLS 1.3 airlock on 127.0.0.1:18771.

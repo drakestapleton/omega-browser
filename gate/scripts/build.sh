@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 # gate/scripts/build.sh -- Build pure seeded-OM-2 omega-webgate for Apple Silicon macOS (standalone
 # @ng a64 macho + om/tls) and/or DGX Spark Linux AArch64 (omc + om/tls).
 set -euo pipefail

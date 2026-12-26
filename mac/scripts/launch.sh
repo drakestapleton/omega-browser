@@ -1,5 +1,5 @@
 #!/bin/sh
-# SPDX-License-Identifier: Apache-2.0
+# SPDX-License-Identifier: MIT
 set -eu
 
 ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
