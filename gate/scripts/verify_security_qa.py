@@ -5,7 +5,7 @@ gate/scripts/verify_security_qa.py -- End-to-end live OMNET1 verification +
 all-out local CWE/CVE defensive security stress battery for omega-webgate.
 
 Targets ONLY our own local binaries and local loopback 127.0.0.1:18771 daemon
-(plus read-only HTTPS airlock verification of www.aienos.com and interplane.io).
+(plus read-only HTTPS airlock verification of www.aienos.com and omegese.com).
 """
 
 import hashlib
@@ -157,8 +157,8 @@ def main():
     print("  PASS Bit-exact standalone Mach-O CLI vs live daemon parity on native frames!")
 
     # 2. Live pure-OM-2 TLS 1.3 fetches + OMEGA-MEMO cache hit + REQ_NO_CACHE bypass
-    print("=== 2. Live Pure-OM-2 TLS 1.3 Airlock Fetches (www.aienos.com & interplane.io) ===")
-    for u in ["om://aienos.com", "https://www.aienos.com/", "om://interplane.io", "https://interplane.io/"]:
+    print("=== 2. Live Pure-OM-2 TLS 1.3 Airlock Fetches (www.aienos.com & omegese.com) ===")
+    for u in ["om://aienos.com", "https://www.aienos.com/", "om://omegese.com", "https://omegese.com/"]:
         r = omnet_get(u)
         assert r["status"] == 0, f"{u}: status={r['status']} body={r['body'][:200]}"
         assert r["flags"] & 4, f"{u}: missing RSP_TLS13_VERIFIED flag"
@@ -187,14 +187,14 @@ def main():
     r_hit = omnet_get("om://aienos.com")
     assert r_hit["status"] == 0 and (r_hit["flags"] & 2), f"expected RSP_CACHE_HIT, flags={r_hit['flags']}"
     assert r_hit["sha_ok"] and r_hit["sha256"] == results["live_tls13"]["om://aienos.com"]["sha256"]
-    # REQ_NO_CACHE bypass on om://interplane.io -> MUST bypass cache (bit 1 == 0) and refresh live TLS 1.3
-    r_noc = omnet_get("om://interplane.io", flags=1)
+    # REQ_NO_CACHE bypass on om://omegese.com -> MUST bypass cache (bit 1 == 0) and refresh live TLS 1.3
+    r_noc = omnet_get("om://omegese.com", flags=1)
     assert r_noc["status"] == 0 and (r_noc["flags"] & 2) == 0 and (r_noc["flags"] & 4)
     assert r_noc["sha_ok"] and r_noc["body_len"] > 2000
-    r_hit_ip = omnet_get("om://interplane.io")
+    r_hit_ip = omnet_get("om://omegese.com")
     assert r_hit_ip["status"] == 0 and (r_hit_ip["flags"] & 2) and r_hit_ip["sha256"] == r_noc["sha256"]
     results["live_tls13"]["memo_cache_hit_aienos_ms"] = r_hit["latency_ms"]
-    results["live_tls13"]["memo_bypass_interplane_ms"] = r_noc["latency_ms"]
+    results["live_tls13"]["memo_bypass_omegese_ms"] = r_noc["latency_ms"]
     print(f"  PASS OMEGA-MEMO verified cache hit ({r_hit['latency_ms']} ms) + REQ_NO_CACHE bypass ({r_noc['latency_ms']} ms)")
 
     # 3. CWE-918 SSRF & Dangerous Scheme Battery (21 vectors over live TCP 127.0.0.1:18771)
